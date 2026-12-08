@@ -1,0 +1,25 @@
+import type { Metadata } from "next";
+import { Inter } from "next/font/google";
+import "./globals.css";
+
+// Inter stands in for Helvetica Now Display until the licence is sorted.
+// To swap: load the licensed files with next/font/local using the same variable.
+const brand = Inter({
+  variable: "--font-brand",
+  subsets: ["latin"],
+  display: "swap",
+});
+
+export const metadata: Metadata = {
+  title: { default: "Liva", template: "%s · Liva" },
+  description: "Plan your day, keep your goals moving, and ship your content.",
+  icons: { icon: "/brand/liva-mark.svg" },
+};
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html lang="en" className={`${brand.variable} h-full`}>
+      <body className="min-h-full bg-canvas text-fg">{children}</body>
+    </html>
+  );
+}
