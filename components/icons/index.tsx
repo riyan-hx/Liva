@@ -122,7 +122,7 @@ type IconProps = Omit<SVGProps<SVGSVGElement>, "name"> & {
   label?: string;
 };
 
-export function Icon({ name, size = 16, label, ...rest }: IconProps) {
+export function Icon({ name, size = 16, label, strokeWidth = 1.5, ...rest }: IconProps) {
   const filled = name in FILL;
   const paths = filled ? FILL[name] : STROKE[name];
   return (
@@ -144,7 +144,7 @@ export function Icon({ name, size = 16, label, ...rest }: IconProps) {
             key={d}
             d={d}
             stroke="currentColor"
-            strokeWidth={1.5}
+            strokeWidth={strokeWidth}
             strokeLinecap="round"
             strokeLinejoin="round"
           />

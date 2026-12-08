@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+import { StoreHydrator } from "@/components/shell/store-hydrator";
 import "./globals.css";
 
 // Inter stands in for Helvetica Now Display until the licence is sorted.
@@ -19,7 +20,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${brand.variable} h-full`}>
-      <body className="min-h-full bg-canvas text-fg">{children}</body>
+      <body className="min-h-full bg-canvas text-fg">
+        <StoreHydrator>{children}</StoreHydrator>
+      </body>
     </html>
   );
 }
