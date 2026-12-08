@@ -1,0 +1,163 @@
+@import "tailwindcss";
+
+/*
+ * Liva design tokens — mirrors docs/DEV-HANDOFF.md §3 and the Figma file
+ * (SUkKMRov3hS88LhrXJeyTN). Light theme only for v1.
+ */
+:root {
+  /* Surfaces */
+  --bg-canvas: #f5f5f7;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f1f1f1;
+  --bg-muted: #e9e9ee;
+  --bg-inverse: #1d1d1f;
+
+  /* Text */
+  --text-primary: #1d1d1f;
+  --text-secondary: #6e6e73;
+  --text-tertiary: #8e8e93;
+  --text-inverse: #ffffff;
+  --text-link: #007aff;
+
+  /* Borders */
+  --border-default: #e5e5ea;
+  --border-strong: #d1d1d6;
+  --border-checkbox: #c7c7cc;
+
+  /* Accents (solid / tint) */
+  --accent-blue: #007aff;
+  --accent-blue-tint: #e5f0ff;
+  --accent-red: #ff3b30;
+  --accent-red-tint: #ffe6e4;
+  --accent-orange: #ff9500;
+  --accent-orange-tint: #fff1de;
+  --accent-green: #34c759;
+  --accent-green-tint: #e4f7e9;
+  --accent-purple: #af52de;
+  --accent-purple-tint: #f6eafc;
+  --accent-gray: #8e8e93;
+  --accent-gray-tint: #e5e5ea;
+
+  /* Elevation */
+  --shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.06);
+
+  /* Layout */
+  --sidebar-width: 248px;
+}
+
+@theme inline {
+  /* Font: Inter today; swap --font-brand to Helvetica Now Display once licensed. */
+  --font-sans: var(--font-brand), "Helvetica Neue", Helvetica, Arial, sans-serif;
+
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-subtle: var(--bg-subtle);
+  --color-muted: var(--bg-muted);
+  --color-inverse: var(--bg-inverse);
+
+  --color-fg: var(--text-primary);
+  --color-fg-secondary: var(--text-secondary);
+  --color-fg-tertiary: var(--text-tertiary);
+  --color-fg-inverse: var(--text-inverse);
+  --color-link: var(--text-link);
+
+  --color-line: var(--border-default);
+  --color-line-strong: var(--border-strong);
+  --color-line-checkbox: var(--border-checkbox);
+
+  --color-blue: var(--accent-blue);
+  --color-blue-tint: var(--accent-blue-tint);
+  --color-red: var(--accent-red);
+  --color-red-tint: var(--accent-red-tint);
+  --color-orange: var(--accent-orange);
+  --color-orange-tint: var(--accent-orange-tint);
+  --color-green: var(--accent-green);
+  --color-green-tint: var(--accent-green-tint);
+  --color-purple: var(--accent-purple);
+  --color-purple-tint: var(--accent-purple-tint);
+  --color-gray: var(--accent-gray);
+  --color-gray-tint: var(--accent-gray-tint);
+
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-full: 999px;
+
+  --shadow-popover: var(--shadow-popover);
+
+  --spacing-sidebar: var(--sidebar-width);
+}
+
+/* Text styles — one utility per Figma text style. */
+@utility text-display {
+  font-size: 34px;
+  line-height: 1.15;
+  font-weight: 500;
+  letter-spacing: -0.5px;
+}
+@utility text-h1 {
+  font-size: 28px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+@utility text-h2 {
+  font-size: 22px;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+}
+@utility text-section {
+  font-size: 16px;
+  line-height: 1.3;
+  font-weight: 700;
+}
+@utility text-body {
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 400;
+}
+@utility text-body-medium {
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 500;
+}
+@utility text-label {
+  font-size: 13px;
+  line-height: 1.35;
+  font-weight: 500;
+}
+@utility text-label-sm {
+  font-size: 12px;
+  line-height: 1.35;
+  font-weight: 500;
+}
+@utility text-caption {
+  font-size: 11px;
+  line-height: 1.3;
+  font-weight: 400;
+}
+@utility text-eyebrow {
+  font-size: 11px;
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+@layer base {
+  html {
+    background: var(--bg-canvas);
+    color: var(--text-primary);
+  }
+  body {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent-blue);
+    outline-offset: 2px;
+  }
+}
