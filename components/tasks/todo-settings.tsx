@@ -133,7 +133,6 @@ export function TodoSettings({ children }: { children: React.ReactNode }) {
         {row("Date labels", undefined, "date")}
         {row("Priority", undefined, "priority")}
         {row("Status", undefined, "status")}
-        {row("Completed tasks", undefined, "completed")}
         <p className="mt-3 text-eyebrow text-fg-tertiary">Behaviour</p>
         {row(
           "Carry over unfinished",

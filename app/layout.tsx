@@ -14,7 +14,13 @@ const brand = Inter({
 export const metadata: Metadata = {
   title: { default: "Liva", template: "%s · Liva" },
   description: "Plan your day, keep your goals moving, and ship your content.",
-  icons: { icon: "/brand/liva-mark.svg" },
+  icons: {
+    icon: [
+      { url: "/brand/liva-icon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/brand/liva-icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: { url: "/brand/liva-apple-touch.png", sizes: "180x180" },
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

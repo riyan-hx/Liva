@@ -1,13 +1,17 @@
 "use client";
 
 import { addDays, addMonths, addYears, format, startOfWeek } from "date-fns";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Icon } from "@/components/icons";
 import { IconButton } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/controls";
-import { dt } from "@/lib/dates";
+import { cn } from "@/lib/cn";
+import { COLOR_ORDER, EVENT_COLORS, groupName } from "@/lib/colors";
 import { useNow } from "@/lib/hooks";
+import { useGoogle } from "@/lib/google/auth";
 import { useStore } from "@/lib/store";
+import type { CalendarEvent, EventColor } from "@/lib/types";
 import { EventPopover } from "./event-popover";
 import { MonthView, YearView } from "./month-year";
 import { WeekGrid, weekDays } from "./week-grid";
@@ -36,15 +40,22 @@ export function CalendarPanel({
   const weekStartsOn = useStore((s) => s.settings.weekStartsOn);
   const toast = useStore((s) => s.toast);
   const connected = useStore((s) => s.calendarConnected);
+  const google = useGoogle((g) => g.status);
   const [view, setView] = useState<CalView>(initialView);
   const [cursor, setCursor] = useState(() => new Date());
   const [query, setQuery] = useState("");
   const [sel, setSel] = useState<{ id: string; rect: DOMRect } | null>(null);
+  const [hiddenGroups, setHiddenGroups] = useState<EventColor[]>([]);
+  const groupNames = useStore((s) => s.settings.eventGroups);
 
   const shown = useMemo(
     () =>
-      query ? events.filter((e) => e.title.toLowerCase().includes(query.toLowerCase())) : events,
-    [events, query],
+      events.filter(
+        (e) =>
+          !hiddenGroups.includes(e.color) &&
+          (!query || e.title.toLowerCase().includes(query.toLowerCase())),
+      ),
+    [events, query, hiddenGroups],
   );
   const days = view === "day" ? [cursor] : weekDays(startOfWeek(cursor, { weekStartsOn }));
   const step = (dir: 1 | -1) =>
@@ -62,14 +73,15 @@ export function CalendarPanel({
   return (
     <section aria-label="Calendar">
       {showHeader && (
-        <div className="mb-3 flex items-center gap-3">
-          <h2 className="mr-auto text-[24px] font-bold tracking-[-0.3px]">
+        <div className="mb-2.5 flex items-center gap-3">
+          <h2 className="mr-auto flex items-baseline gap-2 text-[22px] font-bold">
             {title}{" "}
             {view !== "year" && (
               <span className="font-normal text-fg-tertiary">{format(cursor, "yyyy")}</span>
             )}
           </h2>
           <Segmented
+            large
             label="Calendar view"
             value={view}
             onChange={setView}
@@ -80,29 +92,37 @@ export function CalendarPanel({
               { value: "year", label: "Year" },
             ]}
           />
-          <div className="flex items-center rounded-xl border border-line bg-surface">
-            <IconButton aria-label="Previous" onClick={() => step(-1)}>
+          <div className="flex items-center rounded-[9px] border border-line bg-surface">
+            <IconButton
+              aria-label="Previous"
+              onClick={() => step(-1)}
+              className="h-auto w-auto rounded-none px-2.5 py-1.5"
+            >
               <Icon name="chevron-left" size={14} />
             </IconButton>
             <button
               type="button"
               onClick={() => setCursor(new Date())}
-              className="h-8 px-3 text-label"
+              className="px-2.5 py-1.5 text-[13px] leading-[1.4] font-medium"
             >
               Today
             </button>
-            <IconButton aria-label="Next" onClick={() => step(1)}>
+            <IconButton
+              aria-label="Next"
+              onClick={() => step(1)}
+              className="h-auto w-auto rounded-none px-2.5 py-1.5"
+            >
               <Icon name="chevron-right" size={14} />
             </IconButton>
           </div>
-          <label className="flex h-10 items-center gap-2 rounded-xl border border-line bg-surface px-3 text-label text-fg-secondary">
+          <label className="flex items-center gap-1.5 rounded-[9px] border border-line bg-surface px-2.5 py-1.5 text-[13px] leading-[1.4] text-fg-secondary">
             <Icon name="search" size={14} />
             <input
               aria-label="Search events"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search"
-              className="w-24 bg-transparent outline-none placeholder:text-fg-tertiary"
+              className="w-[70px] bg-transparent outline-none placeholder:text-fg-tertiary"
             />
           </label>
           <button
@@ -119,21 +139,32 @@ export function CalendarPanel({
               });
               toast("Event added — drag to adjust", () => useStore.getState().deleteEvent(ev.id));
             }}
-            className="inline-flex size-10 items-center justify-center rounded-full bg-blue text-white hover:bg-[#0069e0]"
+            className="inline-flex size-8 items-center justify-center rounded-full bg-blue text-white hover:bg-[#0069e0]"
           >
-            <Icon name="plus" size={18} />
+            <Icon name="plus" size={16} />
           </button>
         </div>
       )}
-      {!connected && (
+      {(!connected || google === "expired") && (
         <div className="mb-3 flex items-center justify-between rounded-xl bg-orange-tint px-4 py-2.5 text-label text-[#8a5200]">
-          Calendar not connected — showing Liva events only.
-          <a href="/settings/integrations" className="font-medium underline">
-            Connect
-          </a>
+          {google === "expired"
+            ? "Google Calendar needs reconnecting — showing your last synced events."
+            : "Calendar not connected — showing Liva events only."}
+          <Link href="/settings/integrations" className="font-medium underline">
+            {google === "expired" ? "Reconnect" : "Connect"}
+          </Link>
         </div>
       )}
       {children}
+      <GroupBar
+        events={events}
+        names={groupNames}
+        hidden={hiddenGroups}
+        onToggle={(c) =>
+          setHiddenGroups((h) => (h.includes(c) ? h.filter((x) => x !== c) : [...h, c]))
+        }
+        onShowAll={() => setHiddenGroups([])}
+      />
       {view === "month" ? (
         <MonthView
           month={cursor}
@@ -197,5 +228,64 @@ export function CalendarPanel({
         onClose={() => setSel(null)}
       />
     </section>
+  );
+}
+
+/** Colour groups present in the calendar: click one to hide / show it. */
+function GroupBar({
+  events,
+  names,
+  hidden,
+  onToggle,
+  onShowAll,
+}: {
+  events: CalendarEvent[];
+  names?: Partial<Record<EventColor, string>>;
+  hidden: EventColor[];
+  onToggle: (c: EventColor) => void;
+  onShowAll: () => void;
+}) {
+  const counts = new Map<EventColor, number>();
+  for (const e of events) counts.set(e.color, (counts.get(e.color) ?? 0) + 1);
+  const used = COLOR_ORDER.filter((c) => counts.has(c));
+  if (used.length < 2 && hidden.length === 0) return null;
+  return (
+    <div role="group" aria-label="Show groups" className="mb-3 flex flex-wrap items-center gap-1.5">
+      {used.map((c) => {
+        const on = !hidden.includes(c);
+        return (
+          <button
+            key={c}
+            type="button"
+            aria-pressed={on}
+            onClick={() => onToggle(c)}
+            className={cn(
+              "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-label-sm font-medium transition-colors",
+              on
+                ? "border-line bg-surface text-fg hover:bg-canvas"
+                : "border-dashed border-line-strong text-fg-tertiary",
+            )}
+          >
+            <span
+              className="size-2.5 rounded-full"
+              style={{
+                background: on ? EVENT_COLORS[c].solid : "transparent",
+                boxShadow: on ? undefined : `inset 0 0 0 1.5px ${EVENT_COLORS[c].solid}`,
+              }}
+            />
+            {groupName(c, names)}
+          </button>
+        );
+      })}
+      {hidden.length > 0 && (
+        <button
+          type="button"
+          onClick={onShowAll}
+          className="ml-1 text-label-sm font-medium text-link hover:underline"
+        >
+          Show all
+        </button>
+      )}
+    </div>
   );
 }

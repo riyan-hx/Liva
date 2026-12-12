@@ -167,6 +167,12 @@ export function CommandPalette() {
                   onSelect={() => go("/goals")}
                 />
                 <Row
+                  icon="check"
+                  title="History"
+                  sub={`${tasks.filter((t) => t.status === "done").length} finished tasks`}
+                  onSelect={() => go("/today/completed")}
+                />
+                <Row
                   icon="settings"
                   title="Settings"
                   sub="Planning, coach, privacy"

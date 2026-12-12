@@ -7,17 +7,29 @@ import { coachReply, type CoachContext } from "./coach";
 import { at, dt, iso } from "./dates";
 import { rollover as runRollover } from "./rollover";
 import { buildSeed, DEFAULT_SETTINGS } from "./seed";
+import { coachBridge, type AiReply } from "./ai/bridge";
+import { hasDelete, onlyMemory } from "./ai/actions";
+import {
+  COACH_DEFAULTS_VERSION,
+  DEFAULT_ABOUT,
+  DEFAULT_MEMORIES,
+  PREVIOUS_ABOUTS,
+  SEED_MEMORY_KINDS,
+} from "./ai/defaults";
+import { googleBridge } from "./google/bridge";
 import { findSlots } from "./slots";
 import type {
   CalendarEvent,
   Channel,
   CoachMessage,
+  CoachPlan,
   CoachThread,
   ContentPost,
   FocusSession,
   Goal,
   ID,
   Memory,
+  MemoryKind,
   Milestone,
   Note,
   Priority,
@@ -67,6 +79,10 @@ interface State {
   // lifecycle
   hydrate: () => void;
   resetDemo: () => void;
+  /** Clears all sample content; keeps workspaces, channels, season and settings. */
+  startFresh: () => void;
+  /** Back to a blank, not-onboarded local state (used on sign-out / account switch). */
+  resetLocal: () => void;
   completeOnboarding: (p: { calendar: boolean; goalTitle: string; metric: number }) => void;
   addWorkspace: (name: string) => void;
   setWorkspaceFilter: (id: ID | "all") => void;
@@ -123,7 +139,15 @@ interface State {
   applyProposal: (messageId: ID) => boolean;
   undoProposal: (messageId: ID) => void;
   dismissProposal: (messageId: ID) => void;
-  addMemory: (text: string) => void;
+  /** Fills in the AI's answer for a pending coach message, then auto-applies if allowed. */
+  resolveCoachMessage: (messageId: ID, reply: AiReply) => void;
+  applyPlan: (messageId: ID) => boolean;
+  undoPlan: (messageId: ID) => void;
+  dismissPlan: (messageId: ID) => void;
+  addMemory: (text: string, kind?: MemoryKind) => void;
+  updateMemory: (id: ID, patch: Partial<Pick<Memory, "text" | "kind">>) => void;
+  /** Loads the Coach's built-in knowledge once (About me + memories); never overwrites edits. */
+  ensureCoachDefaults: () => void;
   deleteMemory: (id: ID) => void;
 
   // misc
@@ -187,7 +211,36 @@ export const useStore = create<State>()(
         const pastShutdown = now >= at(now, `${h}:${m}`);
         if (pastShutdown && s.lastRolloverDay !== dayKey) get().runRolloverNow();
       },
-      resetDemo: () => set({ ...freshState(), ready: true, onboarded: true }),
+      resetDemo: () =>
+        set((s) => {
+          const fresh = freshState();
+          const google = s.events.filter((e) => e.google);
+          return {
+            ...fresh,
+            ready: true,
+            onboarded: true,
+            calendarConnected: s.calendarConnected,
+            events: [...fresh.events, ...google],
+          };
+        }),
+      resetLocal: () => set({ ...freshState(), onboarded: false }),
+      startFresh: () =>
+        set((s) => ({
+          goals: [],
+          milestones: [],
+          tasks: [],
+          // events from Google Calendar stay: they belong to Google, not to Liva's sample data
+          events: s.events.filter((e) => e.google),
+          focus: [],
+          notes: [],
+          posts: [],
+          threads: [],
+          messages: [],
+          memories: [],
+          streak: { days: 0 },
+          coachBannerDismissed: true,
+          driftDismissed: true,
+        })),
       completeOnboarding: ({ calendar, goalTitle, metric }) => {
         set({ onboarded: true, calendarConnected: calendar });
         // the coach drafts the first week: the season-win goal plus its recurring focus blocks
@@ -260,11 +313,13 @@ export const useStore = create<State>()(
         get().setStatus(id, wasDone ? "not_started" : "done");
         if (!wasDone) get().toast(`Completed “${t.title}”`, () => get().setStatus(id, t.status));
       },
-      deleteTask: (id) =>
+      deleteTask: (id) => {
+        for (const e of get().events) if (e.taskId === id) googleBridge.onDelete(e);
         set((s) => ({
           tasks: s.tasks.filter((t) => t.id !== id),
           events: s.events.filter((e) => e.taskId !== id),
-        })),
+        }));
+      },
       decide: (id, action, date) => {
         const s = get();
         const t = s.tasks.find((x) => x.id === id);
@@ -402,15 +457,19 @@ export const useStore = create<State>()(
           ...e,
         };
         set((s) => ({ events: [...s.events, ev] }));
+        googleBridge.onCreate(ev);
         return ev;
       },
       updateEvent: (id, patch) =>
         set((s) => ({ events: s.events.map((e) => (e.id === id ? { ...e, ...patch } : e)) })),
-      deleteEvent: (id) =>
+      deleteEvent: (id) => {
+        const gone = get().events.find((e) => e.id === id);
+        if (gone) googleBridge.onDelete(gone);
         set((s) => ({
           events: s.events.filter((e) => e.id !== id),
           tasks: s.tasks.map((t) => (t.timeBlockId === id ? { ...t, timeBlockId: undefined } : t)),
-        })),
+        }));
+      },
 
       startFocus: (p) => {
         const f: FocusSession = { id: uid(), startedAt: iso(new Date()), pausedMs: 0, ...p };
@@ -649,13 +708,13 @@ export const useStore = create<State>()(
         const s = get();
         const now = new Date();
         const user: CoachMessage = { id: uid(), threadId, role: "user", text, createdAt: iso(now) };
-        const reply = coachReply(text, ctxOf(s));
         const coach: CoachMessage = {
           id: uid(),
           threadId,
           role: "coach",
-          createdAt: iso(addMinutes(now, 0)),
-          ...reply,
+          text: "",
+          pending: true,
+          createdAt: iso(new Date(+now + 1)),
         };
         const first = s.messages.every((m) => m.threadId !== threadId);
         set((st) => ({
@@ -670,7 +729,37 @@ export const useStore = create<State>()(
               : t,
           ),
         }));
-        // Act-without-asking: a single non-protected move ≤ max minutes applies immediately, with Undo
+        const rules = () => coachReply(text, ctxOf(get()));
+        if (!coachBridge.ask) return get().resolveCoachMessage(coach.id, rules());
+        coachBridge
+          .ask(threadId)
+          .catch(() => null)
+          .then((reply) => get().resolveCoachMessage(coach.id, reply ?? rules()));
+      },
+      resolveCoachMessage: (messageId, reply) => {
+        set((st) => ({
+          messages: st.messages.map((m) =>
+            m.id === messageId ? { ...m, ...reply, pending: false } : m,
+          ),
+        }));
+        const s = get();
+        // AI plan: memory-only updates apply quietly; other changes apply with Undo when allowed;
+        // anything that deletes always waits for a tap.
+        const plan = reply.plan;
+        if (plan?.actions.length) {
+          const memoryOnly = onlyMemory(plan.actions);
+          if (memoryOnly && s.settings.coach.remember) {
+            if (get().applyPlan(messageId)) get().toast("Coach updated what it knows about you");
+          } else if (s.settings.coach.actWithoutAsking && !hasDelete(plan.actions)) {
+            if (get().applyPlan(messageId))
+              get().toast(
+                `Coach made ${plan.actions.length} change${plan.actions.length > 1 ? "s" : ""}`,
+                () => get().undoPlan(messageId),
+              );
+          }
+          return;
+        }
+        // Rule coach: a single non-protected move ≤ max minutes applies immediately, with Undo
         const p = reply.proposal;
         if (
           p &&
@@ -683,12 +772,226 @@ export const useStore = create<State>()(
           if (ev && !ev.protected) {
             const delta = Math.abs(dt(c.after.start!).getTime() - dt(ev.start).getTime()) / 60000;
             if (delta <= s.settings.coach.maxAutoMoveMin) {
-              get().applyProposal(coach.id);
-              get().toast("Coach moved a block", () => get().undoProposal(coach.id));
+              get().applyProposal(messageId);
+              get().toast("Coach moved a block", () => get().undoProposal(messageId));
             }
           }
         }
       },
+      applyPlan: (messageId) => {
+        const s = get();
+        const msg = s.messages.find((m) => m.id === messageId);
+        const plan = msg?.plan;
+        if (!plan || plan.status !== "pending") return false;
+        const events = new Map(s.events.map((e) => [e.id, e]));
+        const tasks = new Map(s.tasks.map((t) => [t.id, t]));
+        const goals = new Map(s.goals.map((g) => [g.id, g]));
+        const memories = new Map(s.memories.map((m) => [m.id, m]));
+        const undo: NonNullable<CoachPlan["undo"]> = {
+          events: {},
+          tasks: {},
+          goals: {},
+          memories: {},
+        };
+        const keep = <T>(rec: Record<ID, T | null>, map: Map<ID, T>, id: ID) => {
+          if (!(id in rec)) rec[id] = map.get(id) ?? null;
+        };
+        const created: CalendarEvent[] = [];
+        const removed: CalendarEvent[] = [];
+        const now = iso(new Date());
+        for (const a of plan.actions) {
+          switch (a.type) {
+            case "event.create": {
+              const ws = a.taskId ? tasks.get(a.taskId)?.workspaceId : undefined;
+              const ev: CalendarEvent = {
+                id: uid(),
+                title: a.title,
+                start: a.start,
+                end: a.end,
+                allDay: false,
+                kind: a.kind ?? (a.taskId ? "task_block" : "focus"),
+                color:
+                  a.color ??
+                  (ws ? (s.workspaces.find((w) => w.id === ws)?.color ?? "blue") : "violet"),
+                protected: !!a.protected,
+                focusMode: !!a.protected,
+                taskId: a.taskId,
+                workspaceId: ws,
+              } as CalendarEvent;
+              keep(undo.events, events, ev.id);
+              events.set(ev.id, ev);
+              created.push(ev);
+              if (a.taskId && tasks.has(a.taskId)) {
+                keep(undo.tasks, tasks, a.taskId);
+                tasks.set(a.taskId, {
+                  ...tasks.get(a.taskId)!,
+                  timeBlockId: ev.id,
+                  dueAt: ev.start,
+                  dueHasTime: true,
+                  bucket: "scheduled",
+                });
+              }
+              break;
+            }
+            case "event.update": {
+              const e = events.get(a.id);
+              if (!e) break;
+              keep(undo.events, events, a.id);
+              const patch = Object.fromEntries(
+                Object.entries({
+                  title: a.title,
+                  start: a.start,
+                  end: a.end,
+                  color: a.color,
+                  protected: a.protected,
+                }).filter(([, v]) => v !== undefined),
+              );
+              events.set(a.id, { ...e, ...patch, ...(a.protected ? { focusMode: true } : {}) });
+              break;
+            }
+            case "event.delete": {
+              const e = events.get(a.id);
+              if (!e) break;
+              keep(undo.events, events, a.id);
+              events.delete(a.id);
+              removed.push(e);
+              break;
+            }
+            case "task.create": {
+              const t: Task = {
+                id: uid(),
+                title: a.title,
+                workspaceId: a.workspaceId ?? s.workspaces[0]?.id ?? "",
+                goalId: a.goalId,
+                priority: a.priority ?? "none",
+                status: "not_started",
+                dueAt: a.dueAt,
+                dueHasTime: !!a.dueHasTime,
+                estimateMin: a.estimateMin,
+                bucket: a.dueAt ? "scheduled" : "inbox",
+                rolledCount: 0,
+                needsDecision: false,
+                sortOrder: Math.min(0, ...[...tasks.values()].map((x) => x.sortOrder)) - 1,
+                createdAt: now,
+              };
+              keep(undo.tasks, tasks, t.id);
+              tasks.set(t.id, t);
+              break;
+            }
+            case "task.update": {
+              const t = tasks.get(a.id);
+              if (!t) break;
+              keep(undo.tasks, tasks, a.id);
+              const next: Task = { ...t };
+              if (a.title) next.title = a.title;
+              if (a.priority) next.priority = a.priority;
+              if (a.estimateMin) next.estimateMin = a.estimateMin;
+              if (a.bucket) next.bucket = a.bucket;
+              if (a.dueAt === null) Object.assign(next, { dueAt: undefined, dueHasTime: false });
+              else if (a.dueAt)
+                Object.assign(next, {
+                  dueAt: a.dueAt,
+                  dueHasTime: !!a.dueHasTime,
+                  bucket: "scheduled",
+                  needsDecision: false,
+                });
+              if (a.status) {
+                next.status = a.status;
+                next.completedAt = a.status === "done" ? now : undefined;
+              }
+              tasks.set(a.id, next);
+              break;
+            }
+            case "task.delete": {
+              if (!tasks.has(a.id)) break;
+              keep(undo.tasks, tasks, a.id);
+              tasks.delete(a.id);
+              for (const e of [...events.values()])
+                if (e.taskId === a.id) {
+                  keep(undo.events, events, e.id);
+                  events.delete(e.id);
+                  removed.push(e);
+                }
+              break;
+            }
+            case "goal.progress": {
+              const g = goals.get(a.id);
+              if (!g) break;
+              keep(undo.goals, goals, a.id);
+              goals.set(a.id, { ...g, metric: { ...g.metric, current: a.current } });
+              break;
+            }
+            case "memory.add": {
+              const m: Memory = {
+                id: uid(),
+                text: a.text,
+                kind: a.kind,
+                source: "inferred",
+                createdAt: now,
+              };
+              keep(undo.memories, memories, m.id);
+              memories.set(m.id, m);
+              break;
+            }
+            case "memory.delete": {
+              if (!memories.has(a.id)) break;
+              keep(undo.memories, memories, a.id);
+              memories.delete(a.id);
+              break;
+            }
+          }
+        }
+        const applied: CoachPlan = { ...plan, status: "applied", appliedAt: now, undo };
+        set((st) => ({
+          events: [...events.values()],
+          tasks: [...tasks.values()],
+          goals: [...goals.values()],
+          memories: [...memories.values()],
+          messages: st.messages.map((m) => (m.id === messageId ? { ...m, plan: applied } : m)),
+        }));
+        for (const e of created)
+          googleBridge.onCreate(get().events.find((x) => x.id === e.id) ?? e);
+        for (const e of removed) googleBridge.onDelete(e);
+        return true;
+      },
+      undoPlan: (messageId) => {
+        const s = get();
+        const plan = s.messages.find((m) => m.id === messageId)?.plan;
+        if (!plan || plan.status !== "applied" || !plan.undo) return;
+        if (plan.appliedAt && Date.now() - dt(plan.appliedAt).getTime() > 24 * 3600 * 1000) {
+          get().toast("Undo expired after 24 hours");
+          return;
+        }
+        const restore = <T extends { id: ID }>(list: T[], prev: Record<ID, T | null>) => {
+          const out = list.filter((x) => !(x.id in prev));
+          for (const v of Object.values(prev)) if (v) out.push(v);
+          return out;
+        };
+        const u = plan.undo;
+        const dropped = s.events.filter((e) => e.id in u.events && !u.events[e.id]);
+        const back = Object.values(u.events).filter(
+          (e): e is CalendarEvent => !!e && !s.events.some((x) => x.id === e.id),
+        );
+        set((st) => ({
+          events: restore(st.events, u.events),
+          tasks: restore(st.tasks, u.tasks),
+          goals: restore(st.goals, u.goals),
+          memories: restore(st.memories, u.memories),
+          messages: st.messages.map((m) =>
+            m.id === messageId ? { ...m, plan: { ...plan, status: "undone" as const } } : m,
+          ),
+        }));
+        for (const e of dropped) googleBridge.onDelete(e);
+        for (const e of back) googleBridge.onCreate(e);
+      },
+      dismissPlan: (messageId) =>
+        set((s) => ({
+          messages: s.messages.map((m) =>
+            m.id === messageId && m.plan
+              ? { ...m, plan: { ...m.plan, status: "dismissed" as const } }
+              : m,
+          ),
+        })),
       applyProposal: (messageId) => {
         const s = get();
         const msg = s.messages.find((m) => m.id === messageId);
@@ -790,19 +1093,49 @@ export const useStore = create<State>()(
               : m,
           ),
         })),
-      addMemory: (text) =>
+      addMemory: (text, kind) =>
         set((s) => ({
           memories: [
-            { id: uid(), text, source: "user", createdAt: iso(new Date()) },
+            { id: uid(), text, kind, source: "user", createdAt: iso(new Date()) },
             ...s.memories,
           ],
         })),
+      ensureCoachDefaults: () => {
+        const s = get();
+        if ((s.settings.coachDefaults ?? 0) >= COACH_DEFAULTS_VERSION) return;
+        const have = new Set(s.memories.map((m) => m.text.trim().toLowerCase()));
+        const now = iso(new Date());
+        const added: Memory[] = DEFAULT_MEMORIES.filter(
+          // only items newer than what this account already got, so deleted ones stay deleted
+          (m) => (m.v ?? 1) > (s.settings.coachDefaults ?? 0) && !have.has(m.text.toLowerCase()),
+        ).map((m) => ({ id: uid(), text: m.text, kind: m.kind, source: "user", createdAt: now }));
+        set((st) => ({
+          memories: [
+            ...st.memories.map((m) =>
+              !m.kind && SEED_MEMORY_KINDS[m.id] ? { ...m, kind: SEED_MEMORY_KINDS[m.id] } : m,
+            ),
+            ...added,
+          ],
+          settings: {
+            ...st.settings,
+            // fill an empty About me, or upgrade one you never edited
+            about:
+              !st.settings.about?.trim() || PREVIOUS_ABOUTS.includes(st.settings.about)
+                ? DEFAULT_ABOUT
+                : st.settings.about,
+            coachDefaults: COACH_DEFAULTS_VERSION,
+          },
+        }));
+      },
+      updateMemory: (id, patch) =>
+        set((s) => ({ memories: s.memories.map((m) => (m.id === id ? { ...m, ...patch } : m)) })),
       deleteMemory: (id) => set((s) => ({ memories: s.memories.filter((m) => m.id !== id) })),
 
       toasts: [],
       toast: (message, undo) => {
         const t: Toast = { id: uid(), message, undo };
-        set((s) => ({ toasts: [...s.toasts, t] }));
+        // at most 3 on screen: a new one pushes out the oldest
+        set((s) => ({ toasts: [...s.toasts, t].slice(-3) }));
         setTimeout(() => get().dismissToast(t.id), 4000);
       },
       dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),

@@ -2,24 +2,25 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Icon } from "@/components/icons";
+import { GoogleCalendarConnect } from "@/components/calendar/google-connect";
 import { Card, Steps } from "@/components/shell/onboarding-card";
+import { RequireAuth } from "@/components/shell/require-auth";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
+import { useGoogle } from "@/lib/google/auth";
 import { useStore } from "@/lib/store";
 
-export default function ConnectPage() {
+function ConnectPageInner() {
   const router = useRouter();
   const workspaces = useStore((s) => s.workspaces);
   const addWorkspace = useStore((s) => s.addWorkspace);
   const setConnected = useStore((s) => s.setCalendarConnected);
-  const [work, setWork] = useState(true);
-  const [other, setOther] = useState(false);
+  const google = useGoogle((g) => g.status);
   const [on, setOn] = useState<string[]>(["ws-ai", "ws-studio", "ws-college"]);
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
-  const next = (connected: boolean) => {
-    setConnected(connected);
+  const next = () => {
+    setConnected(google === "connected");
     router.push("/onboarding/goal");
   };
   return (
@@ -32,18 +33,9 @@ export default function ConnectPage() {
           Liva reads your calendar to find free time and protect focus blocks. You can skip and
           connect later.
         </p>
-        <Account
-          title="Google Calendar"
-          sub="Work account · 3 calendars"
-          connected={work}
-          onToggle={() => setWork((v) => !v)}
-        />
-        <Account
-          title="Another Google account"
-          sub="e.g. College calendar"
-          connected={other}
-          onToggle={() => setOther((v) => !v)}
-        />
+        <div className="mt-5">
+          <GoogleCalendarConnect returnTo="/onboarding/connect" />
+        </div>
         <p className="mt-6 text-eyebrow text-fg-tertiary">YOUR WORKSPACES</p>
         <div className="mt-3 flex flex-wrap gap-2">
           {workspaces.map((w) => {
@@ -90,15 +82,10 @@ export default function ConnectPage() {
           )}
         </div>
         <div className="mt-6 flex items-center justify-end gap-3">
-          <Button variant="ghost" pill onClick={() => next(false)}>
+          <Button variant="ghost" pill onClick={next}>
             Skip for now
           </Button>
-          <Button
-            variant="inverse"
-            pill
-            className="h-[42px] px-5"
-            onClick={() => next(work || other)}
-          >
+          <Button variant="inverse" pill className="h-[42px] px-5" onClick={next}>
             Continue
           </Button>
         </div>
@@ -107,36 +94,10 @@ export default function ConnectPage() {
   );
 }
 
-function Account({
-  title,
-  sub,
-  connected,
-  onToggle,
-}: {
-  title: string;
-  sub: string;
-  connected: boolean;
-  onToggle: () => void;
-}) {
+export default function ConnectPage() {
   return (
-    <div
-      className={cn(
-        "mt-5 flex items-center gap-3 rounded-xl px-4 py-4",
-        connected ? "bg-green-tint" : "bg-canvas",
-      )}
-    >
-      <Icon name="calendar" size={20} />
-      <div className="flex-1">
-        <div className="text-label font-medium">{title}</div>
-        <div className="text-caption text-fg-tertiary">{sub}</div>
-      </div>
-      <button
-        type="button"
-        onClick={onToggle}
-        className={cn("text-label font-medium", connected ? "text-[#1e8e3e]" : "text-blue")}
-      >
-        {connected ? "Connected ✓" : "Connect"}
-      </button>
-    </div>
+    <RequireAuth>
+      <ConnectPageInner />
+    </RequireAuth>
   );
 }

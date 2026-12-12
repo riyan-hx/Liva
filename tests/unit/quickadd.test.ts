@@ -66,4 +66,12 @@ describe("parseQuickAdd", () => {
     expect(r.title).toBe("just a plain title");
     expect(r.dueAt).toBeUndefined();
   });
+  it("a time range sets the start and the length", () => {
+    const r = parseQuickAdd("send invoice 1pm-3pm today", ctx);
+    expect(r.title).toBe("send invoice");
+    expect(r.dueAt).toEqual(new Date(2026, 0, 13, 13, 0));
+    expect(r.rangeMin).toBe(120);
+    expect(parseQuickAdd("call 10:30am to 11am tmr", ctx).rangeMin).toBe(30);
+    expect(parseQuickAdd("call 3pm", ctx).rangeMin).toBeUndefined();
+  });
 });

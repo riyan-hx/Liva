@@ -12,3 +12,19 @@ export const EVENT_COLORS: Record<
   red: { solid: "#ff3b30", tint: "#ffe6e4", text: "#d92b21", label: "Red" },
   orange: { solid: "#ff9500", tint: "#fff1de", text: "#c77700", label: "Orange" },
 };
+
+/** Colour order in pickers and the calendar's group bar. */
+export const COLOR_ORDER: EventColor[] = ["blue", "violet", "green", "orange", "red", "gray"];
+
+/** Default meaning of each colour (matches how Liva's own blocks use them). */
+export const DEFAULT_GROUPS: Record<EventColor, string> = {
+  blue: "Meetings",
+  violet: "Deep work",
+  green: "Learning",
+  orange: "Personal",
+  red: "Content",
+  gray: "Admin",
+};
+
+export const groupName = (c: EventColor, names?: Partial<Record<EventColor, string>>) =>
+  names?.[c]?.trim() || DEFAULT_GROUPS[c];

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Icon } from "@/components/icons";
 import { Card, Steps } from "@/components/shell/onboarding-card";
+import { RequireAuth } from "@/components/shell/require-auth";
 import { Button } from "@/components/ui/button";
 import { useStore } from "@/lib/store";
 
@@ -13,7 +14,7 @@ const SUGGESTED = [
   "Run a half marathon",
 ];
 
-export default function GoalPage() {
+function GoalPageInner() {
   const router = useRouter();
   const complete = useStore((s) => s.completeOnboarding);
   const connected = useStore((s) => s.calendarConnected);
@@ -79,5 +80,13 @@ export default function GoalPage() {
         </div>
       </Card>
     </div>
+  );
+}
+
+export default function GoalPage() {
+  return (
+    <RequireAuth>
+      <GoalPageInner />
+    </RequireAuth>
   );
 }

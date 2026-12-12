@@ -11,7 +11,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { EVENT_COLORS } from "@/lib/colors";
-import { at, dt, fmtTime } from "@/lib/dates";
+import { dt, fmtTime } from "@/lib/dates";
 import type { CalendarEvent } from "@/lib/types";
 
 export const TASK_DRAG_TYPE = "application/x-liva-task";
@@ -135,38 +135,42 @@ export function WeekGrid({
     const rect = (target.closest("[data-event]") as HTMLElement).getBoundingClientRect();
     moved.current = false;
     const grab = pointerPos(startX, startY).min - p.startMin; // keep the grab point under the cursor
+    let last: { id: string; dayIdx: number; startMin: number; endMin: number } | null = null;
 
     const onMove = (m: PointerEvent) => {
+      // events from calendars you can only view can't be moved; a click still opens them
+      if (p.ev.google?.readOnly) return;
       if (Math.abs(m.clientY - startY) + Math.abs(m.clientX - startX) > 4) moved.current = true;
       if (!moved.current) return;
       const pos = pointerPos(m.clientX, m.clientY);
       if (mode === "move") {
         const startMin = Math.min(24 * 60 - dur, Math.max(0, pos.min - grab));
-        setDrag({ id: p.ev.id, dayIdx: pos.dayIdx, startMin, endMin: startMin + dur });
+        last = { id: p.ev.id, dayIdx: pos.dayIdx, startMin, endMin: startMin + dur };
       } else {
-        setDrag({
+        last = {
           id: p.ev.id,
           dayIdx,
           startMin: p.startMin,
           endMin: Math.max(p.startMin + SNAP, pos.min),
-        });
+        };
       }
+      setDrag(last);
     };
     const onUp = () => {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
-      setDrag((cur) => {
-        if (cur && moved.current) {
-          const day = days[cur.dayIdx];
-          onEventChange?.(p.ev.id, {
-            start: at(day, "00:00") && addMinutes(startOfDay(day), cur.startMin),
-            end: addMinutes(startOfDay(day), cur.endMin),
-          });
-        } else {
-          onSelect?.(p.ev.id, rect);
-        }
-        return null;
-      });
+      setDrag(null);
+      // Save outside any state updater: updaters run during render, and saving there
+      // updates other components mid-render (React "setState in render" error).
+      if (last && moved.current) {
+        const day = days[last.dayIdx];
+        onEventChange?.(p.ev.id, {
+          start: addMinutes(startOfDay(day), last.startMin),
+          end: addMinutes(startOfDay(day), last.endMin),
+        });
+      } else {
+        onSelect?.(p.ev.id, rect);
+      }
     };
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
@@ -189,12 +193,12 @@ export function WeekGrid({
               key={d.toISOString()}
               className="flex h-12 flex-1 items-center justify-center gap-1.5"
             >
-              <span className={cn("text-label", isToday ? "text-red" : "text-fg-secondary")}>
+              <span className={cn("text-[11.5px]", isToday ? "text-red" : "text-fg-secondary")}>
                 {format(d, "EEE")}
               </span>
               <span
                 className={cn(
-                  "inline-flex min-w-7 items-center justify-center rounded-full text-[17px]",
+                  "inline-flex min-w-7 items-center justify-center rounded-full text-[17.7px]",
                   isToday ? "size-7 bg-red font-medium text-white" : "text-fg",
                 )}
               >

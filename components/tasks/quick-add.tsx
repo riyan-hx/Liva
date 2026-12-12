@@ -1,16 +1,27 @@
 "use client";
 
-import { addMinutes, format } from "date-fns";
+import {
+  addDays,
+  addMinutes,
+  format,
+  setHours,
+  setMinutes,
+  startOfDay,
+  startOfWeek,
+} from "date-fns";
 import { useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
 import { PRIORITY } from "@/components/ui/chips";
 import { Switch } from "@/components/ui/controls";
+import { MiniMonth } from "@/components/ui/date-picker";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/cn";
 import { fmtRange, isSameDay } from "@/lib/dates";
 import { parseQuickAdd, type TokenKind } from "@/lib/quickadd";
 import { overlaps } from "@/lib/slots";
 import { useStore } from "@/lib/store";
 import type { Priority } from "@/lib/types";
+import { revealTask } from "@/lib/ui";
 
 const PRIORITIES: Priority[] = ["high", "medium", "low", "none"];
 const ESTIMATES = [15, 30, 45, 60, 90, 120];
@@ -18,9 +29,12 @@ const ESTIMATES = [15, 30, 45, 60, 90, 120];
 /** Quick-add (Figma 1:973 §1). Natural language is parsed as you type; recognised tokens turn blue. */
 export function QuickAdd({
   onClose,
+  onAdded,
   autoFocus = true,
 }: {
   onClose: () => void;
+  /** Called with the new task so a list can reveal it (e.g. widen its filter). */
+  onAdded?: (t: { dueAt?: string }) => void;
   autoFocus?: boolean;
 }) {
   const workspaces = useStore((s) => s.workspaces);
@@ -35,24 +49,29 @@ export function QuickAdd({
     priority?: Priority;
     workspaceId?: string;
     estimateMin?: number;
+    /** Date picked from the menu: null = explicitly no date. Wins over typed dates. */
+    due?: { at: Date | null; hasTime: boolean };
   }>({});
-  const [block, setBlock] = useState(false);
+  // On by default: a task typed with a time goes straight onto the calendar.
+  const [block, setBlock] = useState(true);
   const input = useRef<HTMLInputElement>(null);
 
   const parsed = useMemo(
     () => parseQuickAdd(text, { now: new Date(), workspaces, goals }),
     [text, workspaces, goals],
   );
+  const dueAt = override.due ? override.due.at : (parsed.dueAt ?? null);
+  const dueHasTime = override.due ? override.due.hasTime : !!parsed.dueHasTime;
   const priority = override.priority ?? parsed.priority ?? "none";
   const workspaceId =
     override.workspaceId ??
     parsed.workspaceId ??
-    (wsFilter === "all" ? workspaces[0].id : wsFilter);
-  const estimate = override.estimateMin ?? parsed.estimateMin ?? 30;
-  const ws = workspaces.find((w) => w.id === workspaceId)!;
-  const canBlock = !!parsed.dueAt && parsed.dueHasTime;
-  const blockEnd = parsed.dueAt ? addMinutes(parsed.dueAt, estimate) : null;
-  const busy = parsed.dueAt && blockEnd ? overlaps(events, parsed.dueAt, blockEnd) : false;
+    (wsFilter === "all" ? workspaces[0]?.id : wsFilter);
+  const estimate = override.estimateMin ?? parsed.estimateMin ?? parsed.rangeMin ?? 30;
+  const ws = workspaces.find((w) => w.id === workspaceId);
+  const canBlock = !!dueAt && dueHasTime;
+  const blockEnd = dueAt ? addMinutes(dueAt, estimate) : null;
+  const busy = dueAt && blockEnd ? overlaps(events, dueAt, blockEnd) : false;
 
   const submit = () => {
     const title = parsed.title.trim();
@@ -62,13 +81,26 @@ export function QuickAdd({
       workspaceId,
       goalId: parsed.goalId,
       priority,
-      estimateMin: parsed.estimateMin ?? override.estimateMin,
-      dueAt: parsed.dueAt?.toISOString(),
-      dueHasTime: parsed.dueHasTime,
+      estimateMin: override.estimateMin ?? parsed.estimateMin ?? parsed.rangeMin,
+      dueAt: dueAt?.toISOString(),
+      dueHasTime: !!dueAt && dueHasTime,
+      bucket: dueAt ? "scheduled" : "inbox",
     });
-    if (block && canBlock && parsed.dueAt) blockTask(t.id, parsed.dueAt, estimate);
-    toast(`Added “${title}”`);
+    const alreadyBlocked = useStore.getState().events.some((e) => e.taskId === t.id);
+    if (block && canBlock && dueAt && !alreadyBlocked) blockTask(t.id, dueAt, estimate);
+    toast(dueAt ? `Added “${title}”` : `Added “${title}” to Inbox`);
+    revealTask(t.dueAt);
+    onAdded?.(t);
     onClose();
+  };
+
+  const setDue = (at: Date | null, hasTime = false) =>
+    setOverride({ ...override, due: { at, hasTime } });
+  const setTime = (hhmm: string) => {
+    if (!hhmm) return setDue(dueAt ? startOfDay(dueAt) : null, false);
+    const [h, m] = hhmm.split(":").map(Number);
+    const base = dueAt ?? new Date();
+    setDue(setMinutes(setHours(startOfDay(base), h), m), true);
   };
 
   const cls: Record<TokenKind, string> = {
@@ -88,9 +120,9 @@ export function QuickAdd({
   }
   if (i < text.length) segments.push({ t: text.slice(i) });
 
-  const dueLabel = parsed.dueAt
+  const dueLabel = dueAt
     ? // eslint-disable-next-line react-hooks/purity
-      `${isSameDay(parsed.dueAt, new Date()) ? "Today" : isSameDay(parsed.dueAt, new Date(Date.now() + 864e5)) ? "Tomorrow" : format(parsed.dueAt, "EEE, MMM d")}${parsed.dueHasTime ? ` · ${format(parsed.dueAt, "h:mm a")}` : ""}`
+      `${isSameDay(dueAt, new Date()) ? "Today" : isSameDay(dueAt, new Date(Date.now() + 864e5)) ? "Tomorrow" : format(dueAt, "EEE, MMM d")}${dueHasTime ? ` · ${format(dueAt, "h:mm a")}` : ""}`
     : "No date";
 
   return (
@@ -121,44 +153,147 @@ export function QuickAdd({
         </div>
       </div>
       <div className="mt-3 ml-[30px] flex flex-wrap items-center gap-2">
-        <Chip active={!!parsed.dueAt} tone="blue" icon="calendar">
-          {dueLabel}
-        </Chip>
-        <Cycle
+        <Menu
+          label="Due date"
+          tone={dueAt ? "blue" : undefined}
+          trigger={
+            <>
+              <Icon name="calendar" size={14} />
+              {dueLabel}
+            </>
+          }
+        >
+          {(close) => (
+            <div className="flex gap-3">
+              <div className="flex w-[150px] flex-col gap-0.5">
+                {(
+                  [
+                    ["Today", startOfDay(new Date())],
+                    ["Tomorrow", startOfDay(addDays(new Date(), 1))],
+                    ["Next week", startOfWeek(addDays(new Date(), 7), { weekStartsOn: 1 })],
+                    ["No date", null],
+                  ] as const
+                ).map(([l, d]) => (
+                  <MenuItem
+                    key={l}
+                    selected={d ? !!dueAt && isSameDay(d, dueAt) : !dueAt}
+                    onSelect={() => {
+                      // keep a time already chosen when switching the day
+                      if (d && dueAt && dueHasTime)
+                        setDue(setMinutes(setHours(d, dueAt.getHours()), dueAt.getMinutes()), true);
+                      else setDue(d);
+                      close();
+                    }}
+                  >
+                    {l}
+                    {d && (
+                      <span className="ml-auto text-caption text-fg-tertiary">
+                        {format(d, "EEE")}
+                      </span>
+                    )}
+                  </MenuItem>
+                ))}
+                <label className="mt-2 border-t border-line px-2 pt-2 text-caption text-fg-secondary">
+                  Time
+                  <input
+                    type="time"
+                    aria-label="Due time"
+                    value={dueAt && dueHasTime ? format(dueAt, "HH:mm") : ""}
+                    onChange={(e) => setTime(e.target.value)}
+                    className="mt-1 h-8 w-full rounded-lg border border-line px-2 text-label text-fg"
+                  />
+                </label>
+              </div>
+              <MiniMonth
+                value={dueAt}
+                onSelect={(d) => {
+                  setDue(
+                    dueHasTime && dueAt
+                      ? setMinutes(setHours(d, dueAt.getHours()), dueAt.getMinutes())
+                      : d,
+                    dueHasTime && !!dueAt,
+                  );
+                  close();
+                }}
+              />
+            </div>
+          )}
+        </Menu>
+        <Menu
           label="Priority"
-          tone={priority === "high" ? "red" : priority === "medium" ? "orange" : "gray"}
-          onClick={() =>
-            setOverride({
-              ...override,
-              priority: PRIORITIES[(PRIORITIES.indexOf(priority) + 1) % 4],
-            })
+          tone={priority === "high" ? "red" : priority === "medium" ? "orange" : undefined}
+          trigger={
+            <>
+              <span className={cn("size-1.5 rounded-full", PRIORITY[priority].dot)} />
+              {PRIORITY[priority].label}
+            </>
           }
         >
-          <span className={cn("size-1.5 rounded-full", PRIORITY[priority].dot)} />
-          {PRIORITY[priority].label}
-        </Cycle>
-        <Cycle
+          {(close) =>
+            PRIORITIES.map((p) => (
+              <MenuItem
+                key={p}
+                selected={p === priority}
+                onSelect={() => {
+                  setOverride({ ...override, priority: p });
+                  close();
+                }}
+              >
+                <span className={cn("size-2 rounded-full", PRIORITY[p].dot)} />
+                {PRIORITY[p].label}
+              </MenuItem>
+            ))
+          }
+        </Menu>
+        <Menu
           label="Workspace"
-          onClick={() => {
-            const k = workspaces.findIndex((w) => w.id === workspaceId);
-            setOverride({ ...override, workspaceId: workspaces[(k + 1) % workspaces.length].id });
-          }}
-        >
-          <Icon name="folder" size={14} />
-          {ws.name}
-        </Cycle>
-        <Cycle
-          label="Estimate"
-          onClick={() =>
-            setOverride({
-              ...override,
-              estimateMin: ESTIMATES[(ESTIMATES.indexOf(estimate) + 1) % ESTIMATES.length] ?? 30,
-            })
+          trigger={
+            <>
+              <Icon name="folder" size={14} />
+              {ws?.name ?? "No workspace"}
+            </>
           }
         >
-          <Icon name="clock" size={14} />
-          {estimate >= 60 && estimate % 60 === 0 ? `${estimate / 60}h` : `${estimate}m`}
-        </Cycle>
+          {(close) =>
+            workspaces.map((w) => (
+              <MenuItem
+                key={w.id}
+                selected={w.id === workspaceId}
+                onSelect={() => {
+                  setOverride({ ...override, workspaceId: w.id });
+                  close();
+                }}
+              >
+                <Icon name="folder" size={14} />
+                {w.name}
+              </MenuItem>
+            ))
+          }
+        </Menu>
+        <Menu
+          label="Estimate"
+          trigger={
+            <>
+              <Icon name="clock" size={14} />
+              {fmtEstimate(estimate)}
+            </>
+          }
+        >
+          {(close) =>
+            ESTIMATES.map((m) => (
+              <MenuItem
+                key={m}
+                selected={m === estimate}
+                onSelect={() => {
+                  setOverride({ ...override, estimateMin: m });
+                  close();
+                }}
+              >
+                {fmtEstimate(m)}
+              </MenuItem>
+            ))
+          }
+        </Menu>
       </div>
       <div className="mt-4 flex items-center gap-4 border-t border-line pt-3 pl-[30px]">
         <label className="flex items-center gap-2.5">
@@ -170,8 +305,8 @@ export function QuickAdd({
           <span className="text-label">Block on calendar</span>
         </label>
         <span className="text-caption text-fg-tertiary">
-          {canBlock && parsed.dueAt && blockEnd
-            ? `${format(parsed.dueAt, "EEE")} ${fmtRange(parsed.dueAt, blockEnd)} · ${busy ? "clashes with an event" : "free"}`
+          {canBlock && dueAt && blockEnd
+            ? `${format(dueAt, "EEE")} ${fmtRange(dueAt, blockEnd)} · ${busy ? "clashes with an event" : "free"}`
             : "Add a time to block it"}
         </span>
         <span className="ml-auto flex items-center gap-1.5 text-caption text-purple">
@@ -197,59 +332,77 @@ export function QuickAdd({
   );
 }
 
-function Chip({
-  children,
-  active,
+const fmtEstimate = (m: number) =>
+  m >= 60 ? (m % 60 === 0 ? `${m / 60}h` : `${Math.floor(m / 60)}h ${m % 60}m`) : `${m}m`;
+
+/** Chip that opens a dropdown. Escape closes only the menu, not the whole quick-add. */
+function Menu({
+  trigger,
+  label,
   tone,
-  icon,
+  children,
 }: {
-  children: React.ReactNode;
-  active: boolean;
-  tone: "blue";
-  icon: "calendar";
+  trigger: React.ReactNode;
+  label: string;
+  tone?: "red" | "orange" | "blue";
+  children: (close: () => void) => React.ReactNode;
 }) {
+  const [open, setOpen] = useState(false);
   return (
-    <span
-      className={cn(
-        "inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-label",
-        active && tone === "blue"
-          ? "bg-blue-tint text-blue"
-          : "border border-line text-fg-secondary",
-      )}
-    >
-      <Icon name={icon} size={14} />
-      {children}
-    </span>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          aria-label={label}
+          className={cn(
+            "inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-label hover:bg-subtle data-[state=open]:ring-2 data-[state=open]:ring-blue/30",
+            tone === "red"
+              ? "border-transparent bg-red-tint text-red"
+              : tone === "orange"
+                ? "border-transparent bg-orange-tint text-[#c77700]"
+                : tone === "blue"
+                  ? "border-transparent bg-blue-tint text-blue"
+                  : "border-line text-fg",
+          )}
+        >
+          {trigger}
+          <Icon name="chevron-down" size={12} />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        className="min-w-[180px] p-1.5"
+        onKeyDown={(e) => e.key === "Escape" && e.stopPropagation()}
+      >
+        <div role="menu" aria-label={label} className="flex flex-col gap-0.5">
+          {children(() => setOpen(false))}
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }
 
-function Cycle({
+function MenuItem({
   children,
-  onClick,
-  label,
-  tone,
+  selected,
+  onSelect,
 }: {
   children: React.ReactNode;
-  onClick: () => void;
-  label: string;
-  tone?: "red" | "orange" | "gray";
+  selected?: boolean;
+  onSelect: () => void;
 }) {
   return (
     <button
       type="button"
-      onClick={onClick}
-      aria-label={`${label}: click to change`}
+      role="menuitemradio"
+      aria-checked={!!selected}
+      onClick={onSelect}
       className={cn(
-        "inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-label hover:bg-subtle",
-        tone === "red"
-          ? "border-transparent bg-red-tint text-red"
-          : tone === "orange"
-            ? "border-transparent bg-orange-tint text-[#c77700]"
-            : "border-line text-fg",
+        "flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-label hover:bg-subtle",
+        selected && "bg-blue-tint text-blue hover:bg-blue-tint",
       )}
     >
       {children}
-      <Icon name="chevron-down" size={12} />
     </button>
   );
 }

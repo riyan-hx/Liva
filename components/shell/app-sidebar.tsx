@@ -31,8 +31,8 @@ export function AppSidebar() {
     .slice(0, 2);
 
   return (
-    <aside className="sticky top-0 flex h-screen w-sidebar shrink-0 flex-col border-r border-line bg-canvas px-4 py-5">
-      <div className="flex items-center justify-between pl-1">
+    <aside className="sticky top-0 flex h-screen w-sidebar shrink-0 flex-col gap-1 border-r border-line bg-canvas px-4 py-5">
+      <div className="flex items-center justify-between pb-[18px] pl-1.5">
         <Link href="/today" aria-label="Liva home">
           <Logo />
         </Link>
@@ -40,7 +40,7 @@ export function AppSidebar() {
           type="button"
           aria-label="Search (⌘K)"
           onClick={() => setPalette(true)}
-          className="inline-flex size-8 items-center justify-center rounded-md text-fg-secondary hover:bg-subtle hover:text-fg"
+          className="inline-flex size-[18px] items-center justify-center text-fg-secondary hover:text-fg"
         >
           <Icon name="search" size={18} />
         </button>
@@ -48,7 +48,8 @@ export function AppSidebar() {
 
       <WorkspaceSwitcher />
 
-      <nav aria-label="Main" className="mt-6 flex flex-col gap-0.5">
+      <div className="size-2.5 shrink-0" aria-hidden />
+      <nav aria-label="Main" className="flex flex-col gap-1">
         {NAV.map((n) => {
           const active = pathname === n.href || pathname.startsWith(`${n.href}/`);
           return (
@@ -57,9 +58,9 @@ export function AppSidebar() {
               href={n.href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex h-10 items-center gap-3 rounded-lg px-2.5 text-label transition-colors",
+                "flex h-9 items-center gap-2.5 rounded-md px-2.5 text-[14px] leading-[1.4] font-medium transition-colors",
                 active
-                  ? "bg-surface text-fg shadow-[0_1px_2px_rgba(0,0,0,.06)]"
+                  ? "bg-surface text-fg shadow-[0_6px_10px_rgba(0,0,0,0.05),0_1px_1px_rgba(0,0,0,0.04)]"
                   : "text-fg-secondary hover:bg-subtle hover:text-fg",
               )}
             >
@@ -70,19 +71,23 @@ export function AppSidebar() {
         })}
       </nav>
 
-      <div className="mt-auto flex flex-col gap-4">
+      <div className="mt-auto flex flex-col gap-4 pt-3.5">
         <StreakCard />
-        <div className="flex items-center gap-2.5 pl-1">
+        <div className="flex items-center gap-2.5 pl-1.5">
           <Avatar initials={initials} size={32} />
           <div className="min-w-0 flex-1">
-            <div className="truncate text-label">{settings.name}</div>
-            <div className="truncate text-caption text-fg-tertiary">{settings.role}</div>
+            <div className="truncate text-[13px] leading-[1.4] font-medium tracking-[0.065px]">
+              {settings.name}
+            </div>
+            <div className="truncate text-[12px] leading-[1.4] tracking-[0.06px] text-fg-tertiary">
+              {settings.role}
+            </div>
           </div>
           <Link
             href="/settings/account"
             aria-label="Settings"
             aria-current={pathname.startsWith("/settings") ? "page" : undefined}
-            className="inline-flex size-8 items-center justify-center rounded-md text-fg-secondary hover:bg-subtle hover:text-fg"
+            className="inline-flex size-[18px] items-center justify-center text-fg-secondary hover:text-fg"
           >
             <Icon name="settings" size={18} />
           </Link>
@@ -99,11 +104,13 @@ function WorkspaceSwitcher() {
   const current = workspaces.find((w) => w.id === filter);
   return (
     <Dropdown.Root>
-      <Dropdown.Trigger className="mt-5 flex w-full items-center gap-2.5 rounded-xl border border-line bg-surface p-2.5 text-left outline-offset-2 hover:border-line-strong">
+      <Dropdown.Trigger className="flex w-full items-center gap-2.5 rounded-xl border border-line bg-surface px-2.5 py-2 text-left shadow-card outline-offset-2 hover:border-line-strong">
         <WorkspaceAvatar ws={current} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-label">{current?.name ?? "All workspaces"}</span>
-          <span className="block truncate text-caption text-fg-tertiary">
+          <span className="block truncate text-[13px] leading-[normal] font-medium">
+            {current?.name ?? "All workspaces"}
+          </span>
+          <span className="block truncate text-[11px] leading-[normal] text-fg-tertiary">
             {current
               ? "Workspace"
               : workspaces

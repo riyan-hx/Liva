@@ -103,7 +103,7 @@ export function TaskRow({
       data-task-id={task.id}
       style={{ gridTemplateColumns: rowGrid(columns) }}
       className={cn(
-        "group grid min-h-[52px] items-center gap-3 rounded-[10px] px-2 py-[7px] transition-colors duration-100",
+        "group grid items-center gap-3 rounded-[10px] px-2 py-[7px] transition-colors duration-100",
         selected ? "bg-blue-tint ring-1 ring-blue" : "hover:bg-canvas",
       )}
     >
@@ -122,13 +122,13 @@ export function TaskRow({
       <div className="min-w-0">
         <div
           className={cn(
-            "truncate text-body-medium",
+            "truncate text-[14px] leading-[1.4] font-medium",
             (done || completedStyle) && "text-fg-tertiary line-through",
           )}
         >
           {task.title}
         </div>
-        <div className="truncate text-caption text-fg-tertiary">
+        <div className="truncate text-[12px] leading-[1.4] text-fg-tertiary">
           {meta}
           {task.rolledCount > 0 && (
             <span className={task.rolledCount >= 3 ? "text-red" : ""}>
@@ -177,13 +177,13 @@ export function TaskRow({
           <StatusChip status={task.status} onChange={(s) => setStatus(task.id, s)} />
         </div>
       )}
-      <div className="flex items-center justify-end gap-1 opacity-60 transition-opacity group-hover:opacity-100">
+      <div className="flex items-center justify-end gap-1 transition-opacity">
         <AddToCalendar task={task}>
           <button
             type="button"
             aria-label={`Add “${task.title}” to calendar`}
             className={cn(
-              "inline-flex size-8 items-center justify-center rounded-md hover:bg-muted",
+              "inline-flex items-center justify-center rounded-lg p-1.5 hover:bg-muted",
               task.timeBlockId ? "bg-blue-tint text-blue" : "text-fg-secondary",
             )}
           >
@@ -193,7 +193,7 @@ export function TaskRow({
         <Dropdown.Root>
           <Dropdown.Trigger
             aria-label="More actions"
-            className="inline-flex size-8 items-center justify-center rounded-md text-fg-secondary outline-offset-2 hover:bg-muted"
+            className="inline-flex items-center justify-center rounded-lg p-1.5 text-fg-secondary outline-offset-2 hover:bg-muted"
           >
             <Icon name="more" size={16} />
           </Dropdown.Trigger>

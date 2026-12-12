@@ -35,47 +35,46 @@ export default function TodayPage() {
   const m = Math.round(focusMin % 60);
 
   return (
-    <div className="mx-auto grid max-w-[1480px] grid-cols-[minmax(0,1fr)_420px] gap-6 px-9 py-8 max-[1599px]:grid-cols-[minmax(0,1fr)_320px]">
-      <div className="min-w-0">
-        <header className="flex items-start justify-between">
-          <div>
-            <h1 className="text-display">
-              {greeting(now.getHours())}, {first}.
-            </h1>
-            <div className="mt-3 flex gap-2">
-              <span className="rounded-full bg-blue-tint px-3.5 py-1.5 text-label text-blue">
-                {format(now, "EEEE, MMM d")}
-              </span>
-              <span className="rounded-full bg-[#fbe4f7] px-3.5 py-1.5 text-label text-[#b0189b]">
-                {focusMin > 0
-                  ? `${h > 0 ? `${h}h ` : ""}${m > 0 ? `${m}m ` : ""}of deep work planned`
-                      .replace("  ", " ")
-                      .trim()
-                  : "No focus blocks planned yet"}
-              </span>
-            </div>
+    <div className="mx-auto max-w-[1480px] px-9 pt-7 pb-8">
+      <header className="flex items-center justify-between">
+        <div className="flex flex-col gap-3">
+          <h1 className="text-[34px] leading-[1.12] font-medium tracking-[-0.85px]">
+            {greeting(now.getHours())}, {first}.
+          </h1>
+          <div className="flex gap-2.5">
+            <span className="rounded-full bg-[#d3ebff] px-4 py-2 text-[12px] leading-[1.4] text-[#0040ca]">
+              {format(now, "EEEE, MMM d")}
+            </span>
+            <span className="rounded-full bg-[#fbd3ff] px-4 py-2 text-[12px] leading-[1.4] text-[#ca00af]">
+              {focusMin > 0
+                ? `${h > 0 ? `${h}h ` : ""}${m > 0 ? `${m}m ` : ""}of deep work planned`
+                    .replace("  ", " ")
+                    .trim()
+                : "No focus blocks planned yet"}
+            </span>
           </div>
-          <div className="flex items-center gap-3 lg:hidden xl:flex">
-            <SearchPill />
-            <NotificationsBell />
-            <NewTaskButton />
-          </div>
-        </header>
+        </div>
+        <div className="flex items-center gap-2.5">
+          <SearchPill />
+          <NotificationsBell />
+          <NewTaskButton />
+        </div>
+      </header>
 
-        <div className="mt-6">
+      <div className="mt-5 grid grid-cols-[minmax(0,1fr)_420px] items-start gap-6 max-[1599px]:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="min-w-0">
           <TodoCard />
+          <div className="mt-5">
+            <CalendarPanel height={440}>
+              <CoachBanner />
+            </CalendarPanel>
+          </div>
         </div>
-
-        <div className="mt-8">
-          <CalendarPanel height={440}>
-            <CoachBanner />
-          </CalendarPanel>
-        </div>
+        <aside className="flex min-w-0 flex-col gap-6">
+          <TodaysPlan />
+          <DecisionPanel />
+        </aside>
       </div>
-      <aside className="flex min-w-0 flex-col gap-5 pt-[132px] max-[1599px]:pt-[132px]">
-        <TodaysPlan />
-        <DecisionPanel />
-      </aside>
     </div>
   );
 }
@@ -110,19 +109,23 @@ export function CoachBanner() {
   }, [events, goals, now]);
   if (dismissed) return null;
   return (
-    <div className="mb-3 flex items-center gap-3 rounded-xl border border-line bg-canvas/60 px-4 py-2.5 text-label">
-      <Icon name="sparkles" size={16} className="text-blue" />
-      <span className="font-medium">Coach drafted your week</span>
-      <span className="text-fg-secondary">
+    <div className="mb-2.5 flex items-center gap-2.5 rounded-xl border border-line bg-surface/70 px-3 py-2">
+      <Icon name="sparkles" size={15} className="text-blue" />
+      <span className="text-[13px] font-medium">Coach drafted your week</span>
+      <span className="text-[12px] text-fg-secondary">
         {stats.protectedH}h protected for Evo v1 · {stats.added} added · {stats.moved} moved · plan
         strength {stats.strength}
       </span>
       <span className="ml-auto flex items-center gap-2">
-        <Link href="/planner" className="rounded-full px-3 py-1.5 hover:bg-subtle">
+        <Link
+          href="/planner"
+          className="rounded-full px-3.5 py-[7px] text-[13px] leading-[1.4] font-medium hover:bg-subtle"
+        >
           Review
         </Link>
         <Button
           variant="inverse"
+          className="h-auto px-3.5 py-[7px] text-[13px] leading-[1.4]"
           size="sm"
           pill
           onClick={() => {

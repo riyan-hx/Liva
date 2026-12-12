@@ -1,8 +1,9 @@
 "use client";
 
-import { differenceInMinutes, format, isSameDay } from "date-fns";
+import { addDays, differenceInMinutes, format, isSameDay, isToday } from "date-fns";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { Icon } from "@/components/icons";
 import { Avatar, Skeleton } from "@/components/ui/controls";
 import { cn } from "@/lib/cn";
@@ -13,7 +14,11 @@ import { useStore } from "@/lib/store";
 
 /** Today's plan timeline (right rail): done, current (purple, time-left, pause), upcoming, meetings with Join. */
 export function TodaysPlan() {
-  const now = useNow(15000);
+  const clock = useNow(15000);
+  const [offset, setOffset] = useState(0);
+  // Plan for any day: today follows the live clock, other days show the whole schedule.
+  const now = offset === 0 ? clock : addDays(clock, offset);
+  const viewingToday = offset === 0;
   const router = useRouter();
   const ready = useStore((s) => s.ready);
   const events = useStore((s) => s.events);
@@ -29,12 +34,46 @@ export function TodaysPlan() {
     .sort((a, b) => +dt(a.start) - +dt(b.start));
 
   return (
-    <section aria-label="Today's plan" className="rounded-2xl border border-line bg-surface p-6">
-      <header className="flex items-center justify-between">
-        <h2 className="text-section">Today&apos;s plan</h2>
+    <section
+      aria-label="Today's plan"
+      className="flex flex-col gap-1 rounded-[20px] border border-line bg-surface px-6 py-[22px] shadow-card"
+    >
+      <header className="flex items-center justify-between pb-2.5">
+        <div className="group/plan flex items-center gap-1">
+          <h2 className="text-[16px] leading-[1.4] font-medium">
+            {isToday(now) ? "Today's plan" : format(now, "EEE, MMM d")}
+          </h2>
+          <span className="flex items-center opacity-0 transition-opacity group-hover/plan:opacity-100 focus-within:opacity-100">
+            <button
+              type="button"
+              aria-label="Previous day"
+              onClick={() => setOffset((o) => o - 1)}
+              className="rounded-md p-1 text-fg-secondary hover:bg-muted"
+            >
+              <Icon name="chevron-left" size={14} />
+            </button>
+            <button
+              type="button"
+              aria-label="Next day"
+              onClick={() => setOffset((o) => o + 1)}
+              className="rounded-md p-1 text-fg-secondary hover:bg-muted"
+            >
+              <Icon name="chevron-right" size={14} />
+            </button>
+            {!viewingToday && (
+              <button
+                type="button"
+                onClick={() => setOffset(0)}
+                className="ml-1 rounded-full px-2 py-0.5 text-[12px] font-medium text-link hover:bg-muted"
+              >
+                Today
+              </button>
+            )}
+          </span>
+        </div>
         <Link
           href="/planner"
-          className="flex items-center gap-1 text-label text-fg-secondary hover:text-fg"
+          className="flex items-center gap-1.5 text-[13px] leading-[1.4] font-medium tracking-[0.065px] text-fg-secondary hover:text-fg"
         >
           Open planner <Icon name="chevron-right" size={14} />
         </Link>
@@ -63,13 +102,13 @@ export function TodaysPlan() {
           </p>
         </div>
       ) : (
-        <ol className="mt-4 flex flex-col gap-1">
+        <ol className="flex flex-col gap-1">
           {today.map((e) => {
             const s = dt(e.start);
             const en = dt(e.end);
             const c = EVENT_COLORS[e.color];
-            const past = en <= now;
-            const current = s <= now && now < en;
+            const past = offset < 0 || (viewingToday && en <= now);
+            const current = viewingToday && s <= now && now < en;
             const task = tasks.find((t) => t.id === e.taskId);
             const done =
               past &&
@@ -91,33 +130,39 @@ export function TodaysPlan() {
               <li
                 key={e.id}
                 className={cn(
-                  "flex items-center gap-3 rounded-xl px-3 py-2.5",
+                  "flex items-center gap-3.5 rounded-[14px] p-3",
                   current && "bg-purple-tint",
                 )}
                 aria-current={current ? "time" : undefined}
               >
-                <div className="w-11 shrink-0 text-label leading-tight">
-                  <div className={cn(past && "text-fg-tertiary")}>{format(s, "H:mm")}</div>
-                  <div className="text-caption text-fg-tertiary">{format(en, "H:mm")}</div>
+                <div className="w-11 shrink-0 leading-[1.4]">
+                  <div className={cn("text-[13px] font-medium", past && "text-fg-tertiary")}>
+                    {format(s, "H:mm")}
+                  </div>
+                  <div className="text-[12px] tracking-[0.06px] text-fg-tertiary">
+                    {format(en, "H:mm")}
+                  </div>
                 </div>
                 <span
-                  className="h-9 w-[3px] shrink-0 rounded-full"
+                  className="h-9 w-[3px] shrink-0 rounded-[2px]"
                   style={{ background: c.solid }}
                 />
-                <div className="min-w-0 flex-1">
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5 leading-[1.4]">
                   <div
                     className={cn(
-                      "text-label font-medium",
+                      "text-[14px] font-medium",
                       past && done && "text-fg-tertiary line-through",
                     )}
                   >
                     {e.title}
                   </div>
-                  <div className="truncate text-caption text-fg-tertiary">{sub}</div>
+                  <div className="truncate text-[12px] tracking-[0.06px] text-fg-secondary">
+                    {sub}
+                  </div>
                 </div>
                 {current && (
                   <>
-                    <span className="flex items-center gap-1 text-caption font-medium text-purple">
+                    <span className="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] leading-[1.4] font-medium tracking-[0.06px] text-purple">
                       <span className="size-1.5 rounded-full bg-purple" />
                       {differenceInMinutes(en, now)}m left
                     </span>
@@ -138,11 +183,11 @@ export function TodaysPlan() {
                         } else if (sess.pausedAt) resume(sess.id);
                         else pause(sess.id);
                       }}
-                      className="inline-flex size-9 items-center justify-center rounded-full bg-inverse text-white"
+                      className="inline-flex size-8 items-center justify-center rounded-full bg-inverse text-white"
                     >
                       <Icon
                         name={sess?.pausedAt || !sess ? "play" : "pause"}
-                        size={16}
+                        size={14}
                         className="fill-white"
                       />
                     </button>
@@ -150,13 +195,13 @@ export function TodaysPlan() {
                 )}
                 {!current && e.attendees && !past && (
                   <>
-                    <div className="flex -space-x-1.5">
+                    <div className="flex -space-x-2">
                       {e.attendees.map((a) => (
                         <Avatar
                           key={a.name}
                           initials={a.initials}
                           color={a.color}
-                          size={24}
+                          size={26}
                           className="ring-2 ring-surface"
                         />
                       ))}
@@ -165,7 +210,7 @@ export function TodaysPlan() {
                       href={e.joinUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex h-8 items-center rounded-full border border-line px-3 text-label hover:bg-subtle"
+                      className="inline-flex items-center rounded-full border border-line px-3.5 py-[7px] text-[13px] leading-[1.4] font-medium hover:bg-subtle"
                     >
                       Join
                     </a>
@@ -173,7 +218,7 @@ export function TodaysPlan() {
                 )}
                 {past && done && <Icon name="check-circle" size={20} className="text-green" />}
                 {!current && !past && !e.attendees && (
-                  <Icon name="more" size={16} className="text-fg-tertiary" />
+                  <Icon name="more" size={18} className="text-fg-tertiary" />
                 )}
               </li>
             );

@@ -16,6 +16,8 @@ export interface QuickAddResult {
   dueHasTime: boolean;
   priority?: Priority;
   estimateMin?: number;
+  /** Length of a typed time range ("1pm-3pm" → 120). */
+  rangeMin?: number;
   workspaceId?: string;
   goalId?: string;
   tokens: Token[];
@@ -133,6 +135,14 @@ export function parseQuickAdd(input: string, ctx: Ctx): QuickAddResult {
     }
     result.dueAt = d;
     result.dueHasTime = hasTime;
+    if (hasTime && r.end?.isCertain("hour")) {
+      let end = r.end.date();
+      if (!hasDay && baseDate)
+        end = setMinutes(setHours(baseDate, end.getHours()), end.getMinutes());
+      let mins = Math.round((end.getTime() - d.getTime()) / 60000);
+      if (mins <= 0) mins += 24 * 60; // "10pm-1am"
+      if (mins > 0 && mins <= 16 * 60) result.rangeMin = mins;
+    }
     const start = r.index;
     const end = r.index + text.length;
     if (hasDay && hasTime) {

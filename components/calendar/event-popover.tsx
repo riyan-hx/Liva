@@ -2,14 +2,15 @@
 
 import { addDays, addMinutes, differenceInMinutes, format } from "date-fns";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
 import { Avatar, Switch } from "@/components/ui/controls";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
-import { EVENT_COLORS } from "@/lib/colors";
+import { COLOR_ORDER, EVENT_COLORS, groupName } from "@/lib/colors";
 import { dt, fmtRange } from "@/lib/dates";
 import { findSlots } from "@/lib/slots";
 import { useStore } from "@/lib/store";
+import type { EventColor } from "@/lib/types";
 
 /** Event popover: details, Join, Start focus, protect toggle, reschedule menu. */
 export function EventPopover({
@@ -60,10 +61,21 @@ export function EventPopover({
         <div className="flex items-start gap-3">
           <span className="mt-1 h-10 w-1 shrink-0 rounded-full" style={{ background: c.solid }} />
           <div className="min-w-0 flex-1">
-            <h3 className="text-section">{ev.title}</h3>
+            <EventTitle
+              key={ev.id}
+              title={ev.title}
+              readOnly={!!ev.google?.readOnly}
+              onSave={(title) => update(ev.id, { title })}
+            />
             <p className="mt-0.5 text-label text-fg-secondary">
               {ev.allDay ? "All day" : `${format(s, "EEE, MMM d")} · ${fmtRange(s, e)}`}
             </p>
+            {ev.google && (
+              <p className="mt-0.5 text-caption text-fg-tertiary">
+                Google Calendar{ev.google.calendarName ? ` · ${ev.google.calendarName}` : ""}
+                {ev.google.readOnly ? " · view only" : ""}
+              </p>
+            )}
           </div>
           <button
             type="button"
@@ -74,6 +86,12 @@ export function EventPopover({
             <Icon name="x" size={16} />
           </button>
         </div>
+        <ColorGroups
+          value={ev.color}
+          disabled={!!ev.google?.readOnly}
+          names={settings.eventGroups}
+          onChange={(color) => update(ev.id, { color })}
+        />
         {ev.attendees && (
           <div className="mt-3 flex items-center gap-2">
             <div className="flex -space-x-1.5">
@@ -181,5 +199,103 @@ function Item({
     >
       {children}
     </button>
+  );
+}
+
+/** Click-to-edit title. New events open with the text selected, ready to type over. */
+function EventTitle({
+  title,
+  readOnly,
+  onSave,
+}: {
+  title: string;
+  readOnly: boolean;
+  onSave: (t: string) => void;
+}) {
+  const [draft, setDraft] = useState(title);
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (title === "New event" && !readOnly) {
+      input.current?.focus();
+      input.current?.select();
+    }
+    // only when the popover opens for this event
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const cancelled = useRef(false);
+  const save = () => {
+    if (cancelled.current) {
+      cancelled.current = false;
+      return;
+    }
+    const t = draft.trim();
+    if (!t) return setDraft(title);
+    if (t !== title) onSave(t);
+  };
+  if (readOnly) return <h3 className="text-section break-words">{title}</h3>;
+  return (
+    <input
+      ref={input}
+      aria-label="Event name"
+      value={draft}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={save}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          save();
+          input.current?.blur();
+        }
+        if (e.key === "Escape") {
+          e.stopPropagation(); // revert, keep the popover open
+          cancelled.current = true;
+          setDraft(title);
+          input.current?.blur();
+        }
+      }}
+      className="-mx-1.5 w-[calc(100%+12px)] rounded-md border border-transparent bg-transparent px-1.5 py-0.5 text-section outline-none hover:border-line focus:border-blue focus:bg-surface"
+    />
+  );
+}
+
+/** One colour = one group (Meetings, Deep work, …). Names are editable in Settings → Planning. */
+function ColorGroups({
+  value,
+  names,
+  disabled,
+  onChange,
+}: {
+  value: EventColor;
+  names?: Partial<Record<EventColor, string>>;
+  disabled: boolean;
+  onChange: (c: EventColor) => void;
+}) {
+  return (
+    <div className="mt-3">
+      <div role="radiogroup" aria-label="Group" className="flex items-center gap-1.5">
+        {COLOR_ORDER.map((c) => {
+          const on = c === value;
+          return (
+            <button
+              key={c}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              aria-label={groupName(c, names)}
+              title={groupName(c, names)}
+              disabled={disabled}
+              onClick={() => onChange(c)}
+              className="inline-flex size-6 items-center justify-center rounded-full outline-offset-2 transition-transform hover:scale-110 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100"
+              style={{ background: EVENT_COLORS[c].solid }}
+            >
+              {on && <Icon name="check" size={12} className="text-white" />}
+            </button>
+          );
+        })}
+        <span className="ml-1.5 truncate text-caption text-fg-secondary">
+          {groupName(value, names)}
+        </span>
+      </div>
+    </div>
   );
 }

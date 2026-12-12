@@ -21,7 +21,7 @@ export function PopoverContent({
         sideOffset={sideOffset}
         collisionPadding={12}
         className={cn(
-          "z-50 rounded-xl border border-line bg-surface p-3 shadow-popover outline-none",
+          "z-50 rounded-xl border border-line bg-surface p-3 text-fg shadow-popover outline-none",
           "data-[state=open]:animate-[pop_150ms_ease-out]",
           className,
         )}

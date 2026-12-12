@@ -15,10 +15,11 @@ export function SearchPill() {
     <button
       type="button"
       onClick={() => setPalette(true)}
-      className="flex h-11 w-[294px] items-center gap-2.5 rounded-full border border-line bg-surface px-4 text-label text-fg-tertiary hover:border-line-strong"
+      className="flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-2.5 text-[13px] leading-[1.4] font-medium tracking-[0.065px] text-fg-tertiary hover:border-line-strong"
     >
       <Icon name="search" size={16} className="text-fg-secondary" />
-      <span className="flex-1 text-left">Search or ask your coach…</span>
+      <span className="text-left">Search or ask your coach…</span>
+      <span className="h-px w-10" aria-hidden />
       <Kbd>⌘K</Kbd>
     </button>
   );
@@ -49,7 +50,7 @@ export function NotificationsBell() {
         <button
           type="button"
           aria-label={`Notifications${items.length ? ` (${items.length})` : ""}`}
-          className="relative inline-flex size-11 items-center justify-center rounded-full border border-line bg-surface hover:border-line-strong"
+          className="relative inline-flex size-10 items-center justify-center rounded-full border border-line bg-surface hover:border-line-strong"
         >
           <Icon name="bell" size={18} />
           {items.length > 0 && (
@@ -76,7 +77,12 @@ export function NotificationsBell() {
 export function NewTaskButton() {
   const setQuickAdd = useUI((s) => s.setQuickAdd);
   return (
-    <Button variant="primary" pill onClick={() => setQuickAdd(true)} className="h-11 px-5">
+    <Button
+      variant="primary"
+      pill
+      onClick={() => setQuickAdd(true)}
+      className="h-auto bg-[#009dff] px-5 py-[11px] text-[14px] leading-[1.4] hover:bg-[#008ae6]"
+    >
       New task
     </Button>
   );

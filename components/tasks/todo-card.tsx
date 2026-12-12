@@ -1,17 +1,20 @@
 "use client";
 
-import { endOfDay, endOfWeek, format, startOfDay } from "date-fns";
+import { endOfDay, endOfWeek, format } from "date-fns";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
 import { Button, IconButton } from "@/components/ui/button";
 import { Segmented, Skeleton } from "@/components/ui/controls";
 import { dt } from "@/lib/dates";
+import { historyStats } from "@/lib/history";
 import { useNow, useWorkspaceTasks } from "@/lib/hooks";
 import { priorityRank, useStore } from "@/lib/store";
 import type { Task } from "@/lib/types";
+import { setTodoFilter } from "@/lib/ui";
 import { QuickAdd } from "./quick-add";
-import { TaskRow, type Columns } from "./task-row";
+import { rowGrid, TaskRow, type Columns } from "./task-row";
 import { TodoSettings } from "./todo-settings";
 
 type Filter = "today" | "week" | "all";
@@ -21,34 +24,39 @@ export function TodoCard() {
   const ready = useStore((s) => s.ready);
   const tasks = useWorkspaceTasks();
   const todo = useStore((s) => s.settings.todo);
-  const update = useStore((s) => s.updateTodoSettings);
   const workspaces = useStore((s) => s.workspaces);
-  const [filter, setFilter] = useState<Filter>(todo.defaultFilter);
+  const filter: Filter = todo.defaultFilter;
+  const setFilter = setTodoFilter;
   const [adding, setAdding] = useState(false);
+  // Drop the widest optional columns when the card is narrow, so task titles always keep room.
+  const box = useRef<HTMLElement>(null);
+  const [width, setWidth] = useState(1000);
+  useEffect(() => {
+    const el = box.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(([e]) => setWidth(e.contentRect.width));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const columns: Columns = {
-    date: todo.show.date,
-    priority: todo.show.priority,
-    status: todo.show.status,
+    date: todo.show.date && width >= 470,
+    priority: todo.show.priority && width >= 640,
+    status: todo.show.status && width >= 770,
   };
 
   // eslint-disable-next-line react-hooks/preserve-manual-memoization
-  const { groups, open, completed } = useMemo(() => {
+  const { groups, open, hidden } = useMemo(() => {
     const eod = endOfDay(now);
     const eow = endOfWeek(now, { weekStartsOn: 1 });
     const live = tasks.filter((t) => !t.needsDecision && t.bucket !== "someday");
     const openTasks = live.filter((t) => t.status !== "done");
-    const doneTasks = live.filter(
-      (t) =>
-        t.status === "done" &&
-        t.completedAt &&
-        dt(t.completedAt) >= startOfDay(new Date(now.getTime() - 6 * 864e5)),
-    );
+    // Undated tasks (Inbox) show in every view so nothing you add ever looks lost.
     const inFilter = (t: Task) => {
-      if (filter === "all") return t.bucket === "scheduled" || t.bucket === "inbox";
-      if (t.bucket !== "scheduled" || !t.dueAt) return false;
+      if (!t.dueAt || filter === "all") return true;
       return dt(t.dueAt) <= (filter === "today" ? eod : eow);
     };
     const visible = openTasks.filter(inFilter);
+    const hidden = openTasks.length - visible.length;
     const sorters: Record<string, (a: Task, b: Task) => number> = {
       due: (a, b) =>
         (a.dueAt ? dt(a.dueAt).getTime() : Infinity) -
@@ -85,17 +93,25 @@ export function TodoCard() {
     const groups = [...map.values()].sort((a, b) =>
       todo.groupBy === "due" ? order.indexOf(a.key) - order.indexOf(b.key) : 0,
     );
-    return { groups, open: visible.length, completed: doneTasks };
+    return { groups, open: visible.length, hidden };
   }, [tasks, filter, now, todo.groupBy, todo.sortBy, workspaces]);
 
+  const stats = useMemo(() => historyStats(tasks, now, 1), [tasks, now]);
+
   return (
-    <section aria-label="To-Do" className="rounded-2xl border border-line bg-surface p-6 pb-4">
-      <header className="flex items-center gap-3">
-        <h2 className="text-[20px] font-bold tracking-[-0.2px]">To-Do</h2>
-        <span className="rounded-full bg-subtle px-2 py-0.5 text-label-sm text-fg-secondary">
-          {open} open
-        </span>
-        <div className="ml-auto flex items-center gap-2">
+    <section
+      ref={box}
+      aria-label="To-Do"
+      className="flex flex-col gap-0.5 rounded-[20px] border border-line bg-surface px-4 pt-[18px] pb-3.5 shadow-card"
+    >
+      <header className="flex items-center gap-2.5 px-2 pb-2">
+        <div className="flex flex-1 items-center gap-2">
+          <h2 className="text-[17px] leading-[1.4] font-bold">To-Do</h2>
+          <span className="rounded-full bg-muted px-2 py-0.5 text-[12px] leading-[1.4] font-medium text-fg-secondary">
+            {open} open
+          </span>
+        </div>
+        <div className="contents">
           <Segmented
             label="Filter"
             value={filter}
@@ -109,13 +125,18 @@ export function TodoCard() {
           <TodoSettings>
             <IconButton
               aria-label="To-Do settings"
-              className="size-10 rounded-full border border-line"
+              className="size-[30px] rounded-lg border border-line p-1.5"
             >
-              <Icon name="settings" size={18} />
+              <Icon name="settings" size={16} />
             </IconButton>
           </TodoSettings>
-          <Button variant="primary" onClick={() => setAdding(true)} className="rounded-xl">
-            <Icon name="plus" size={16} /> Add task
+          <Button
+            variant="primary"
+            pill
+            onClick={() => setAdding(true)}
+            className="h-auto gap-1.5 px-3 py-[7px] text-[13px] leading-[1.4]"
+          >
+            <Icon name="plus" size={14} /> Add task
           </Button>
         </div>
       </header>
@@ -126,12 +147,12 @@ export function TodoCard() {
         </div>
       )}
 
-      <div className="mt-4 border-t border-line">
+      <div>
         {columns && (
           <div
-            className="grid gap-3 px-2 py-2.5 text-eyebrow text-fg-tertiary"
+            className="grid items-center gap-3 border-b border-line px-2 pt-1 pb-1.5 text-[11px] leading-[1.4] font-medium tracking-[0.44px] text-fg-tertiary uppercase"
             style={{
-              gridTemplateColumns: `[handle]8px [check]18px [title]minmax(0,1fr) ${columns.date ? "150px" : ""} ${columns.priority ? "118px" : ""} ${columns.status ? "128px" : ""} 68px`,
+              gridTemplateColumns: rowGrid(columns),
             }}
           >
             <span />
@@ -153,10 +174,12 @@ export function TodoCard() {
           <EmptyState onAdd={() => setAdding(true)} />
         ) : (
           groups.map((g) => (
-            <div key={g.key} className="mb-1">
-              <div className="flex items-baseline gap-2 px-2 pt-3 pb-1">
-                <span className="text-eyebrow text-fg">{g.label}</span>
-                {g.sub && <span className="text-caption text-fg-tertiary">{g.sub}</span>}
+            <div key={g.key}>
+              <div className="flex items-center gap-2 px-2 pt-2 pb-0.5 text-[11px] leading-[1.4]">
+                <span className="font-bold tracking-[0.44px] text-fg-secondary uppercase">
+                  {g.label}
+                </span>
+                {g.sub && <span className="text-fg-tertiary">{g.sub}</span>}
               </div>
               {g.items.map((t) => (
                 <TaskRow key={t.id} task={t} now={now} columns={columns} />
@@ -164,19 +187,28 @@ export function TodoCard() {
             </div>
           ))
         )}
-        {ready && completed.length > 0 && (
-          <div className="mt-1 px-2 pt-2">
-            <button
-              type="button"
-              onClick={() => update({ show: { ...todo.show, completed: !todo.show.completed } })}
-              className="flex items-center gap-1.5 text-caption text-fg-secondary hover:text-fg"
-            >
-              <Icon name="check" size={13} /> {completed.length} completed this week ·{" "}
-              {todo.show.completed ? "Hide" : "Show"}
-            </button>
-            {todo.show.completed &&
-              completed.map((t) => <TaskRow key={t.id} task={t} now={now} columns={columns} />)}
-          </div>
+        {ready && hidden > 0 && (
+          <button
+            type="button"
+            onClick={() => setFilter("all")}
+            className="mx-2 mt-2 flex items-center gap-1.5 text-[12px] leading-[1.4] font-medium text-link hover:underline"
+          >
+            {hidden} more {hidden === 1 ? "task" : "tasks"} due later · Show all
+          </button>
+        )}
+        {ready && (stats.today > 0 || stats.week > 0) && (
+          <Link
+            href="/today/completed"
+            className="mx-2 mt-3 flex items-center gap-2 border-t border-line pt-3 text-[12px] leading-[1.4] font-medium text-fg-secondary hover:text-fg"
+          >
+            <span className="inline-flex size-4 items-center justify-center rounded-full bg-green text-white">
+              <Icon name="check" size={10} />
+            </span>
+            {stats.today} done today · {stats.week} this week
+            <span className="ml-auto inline-flex items-center gap-1 text-link">
+              History <Icon name="chevron-right" size={12} />
+            </span>
+          </Link>
         )}
       </div>
     </section>
