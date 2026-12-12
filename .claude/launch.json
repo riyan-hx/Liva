@@ -4,9 +4,7 @@
     {
       "name": "liva-dev",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": [
-        "dev"
-      ],
+      "runtimeArgs": ["dev"],
       "port": 3000
     }
   ]

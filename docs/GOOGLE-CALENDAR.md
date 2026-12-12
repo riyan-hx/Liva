@@ -42,18 +42,18 @@ Go to **Settings → Integrations → Google Calendar → Connect** (or use the 
 
 ## Good to know
 
-- **"Testing" mode expires access after 7 days.** While the consent screen is in Testing, Google ends the access every 7 days and Liva shows **Reconnect**. To stop that, open the consent screen / Audience page and click **Publish app**. For personal use you don't need Google's review: you'll see a "Google hasn't verified this app" warning once, then choose *Advanced → Go to Liva*.
+- **"Testing" mode expires access after 7 days.** While the consent screen is in Testing, Google ends the access every 7 days and Liva shows **Reconnect**. To stop that, open the consent screen / Audience page and click **Publish app**. For personal use you don't need Google's review: you'll see a "Google hasn't verified this app" warning once, then choose _Advanced → Go to Liva_.
 - **One Google account per Liva account.** To change it, Disconnect and Connect again.
 - **Disconnect** removes Liva's access at Google and takes Google's events out of Liva. Nothing is deleted in Google Calendar.
 - **Moving an event and getting "Couldn't update … in Google Calendar"** means Liva reloads Google's version, so the two never drift apart.
 
 ## Where the code is
 
-| Piece | File |
-| --- | --- |
-| Token exchange / refresh / revoke (server) | `app/api/google/{connect,token,disconnect}/route.ts`, `lib/google/server.ts` |
-| Return page after Google's permission screen | `app/oauth/google/page.tsx` |
-| Connection state, connect / disconnect (browser) | `lib/google/auth.ts` |
-| Pull + write-back engine | `lib/google/sync.ts` |
-| Google ↔ Liva event conversion | `lib/google/calendar.ts` |
-| Database table | `google_accounts` (RLS: own row only) |
+| Piece                                            | File                                                                         |
+| ------------------------------------------------ | ---------------------------------------------------------------------------- |
+| Token exchange / refresh / revoke (server)       | `app/api/google/{connect,token,disconnect}/route.ts`, `lib/google/server.ts` |
+| Return page after Google's permission screen     | `app/oauth/google/page.tsx`                                                  |
+| Connection state, connect / disconnect (browser) | `lib/google/auth.ts`                                                         |
+| Pull + write-back engine                         | `lib/google/sync.ts`                                                         |
+| Google ↔ Liva event conversion                   | `lib/google/calendar.ts`                                                     |
+| Database table                                   | `google_accounts` (RLS: own row only)                                        |
