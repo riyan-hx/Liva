@@ -1,20 +1,26 @@
+import Image from "next/image";
 import { cn } from "@/lib/cn";
 
-/** The Liva mark: 32×32 rounded tile with a white disc and blue dot. */
+/** The Liva app icon (blue tile with the runner). Decorative: the wordmark or page names it. */
 export function LogoMark({ size = 32, className }: { size?: number; className?: string }) {
+  const src =
+    size <= 32
+      ? "/brand/liva-icon-64.png"
+      : size <= 64
+        ? "/brand/liva-icon-128.png"
+        : "/brand/liva-icon-512.png";
   return (
-    <svg
+    <Image
+      src={src}
       width={size}
       height={size}
-      viewBox="0 0 32 32"
-      fill="none"
+      alt=""
       aria-hidden
-      className={className}
-    >
-      <rect width="32" height="32" rx="9" fill="#1D1D1F" />
-      <circle cx="16" cy="16" r="7" fill="white" />
-      <rect x="20" y="6" width="6" height="6" rx="3" fill="#007AFF" />
-    </svg>
+      priority
+      unoptimized
+      className={cn("shrink-0 select-none", className)}
+      draggable={false}
+    />
   );
 }
 
@@ -23,7 +29,7 @@ export function Logo({ className }: { className?: string }) {
   return (
     <span className={cn("inline-flex items-center gap-2.5", className)}>
       <LogoMark />
-      <span className="text-[16px] font-bold tracking-[-0.2px] text-fg">Liva</span>
+      <span className="text-[16px] leading-[1.4] font-medium text-fg">Liva</span>
     </span>
   );
 }

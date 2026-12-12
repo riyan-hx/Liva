@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+import { StoreHydrator } from "@/components/shell/store-hydrator";
 import "./globals.css";
 
 // Inter stands in for Helvetica Now Display until the licence is sorted.
@@ -13,13 +14,21 @@ const brand = Inter({
 export const metadata: Metadata = {
   title: { default: "Liva", template: "%s · Liva" },
   description: "Plan your day, keep your goals moving, and ship your content.",
-  icons: { icon: "/brand/liva-mark.svg" },
+  icons: {
+    icon: [
+      { url: "/brand/liva-icon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/brand/liva-icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: { url: "/brand/liva-apple-touch.png", sizes: "180x180" },
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${brand.variable} h-full`}>
-      <body className="min-h-full bg-canvas text-fg">{children}</body>
+      <body className="min-h-full bg-canvas text-fg">
+        <StoreHydrator>{children}</StoreHydrator>
+      </body>
     </html>
   );
 }
