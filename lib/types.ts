@@ -296,6 +296,8 @@ export interface UserSettings {
   about?: string;
   /** Which version of the Coach's built-in knowledge has been loaded (see lib/ai/defaults). */
   coachDefaults?: number;
+  /** Which starter plan has replaced the demo content (see lib/starter). */
+  starterPlan?: number;
   notifications: { dailyDigest: boolean; shutdownReminder: boolean; focusAlerts: boolean };
   /** Your names for the event colours, e.g. blue = "Meetings" (missing → defaults). */
   eventGroups?: Partial<Record<EventColor, string>>;

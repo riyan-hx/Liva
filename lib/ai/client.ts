@@ -65,6 +65,8 @@ export async function askCoach(threadId: string): Promise<AiReply | null> {
 export async function initCoachAI() {
   // the Coach's built-in knowledge, loaded once after this account's data has arrived
   useStore.getState().ensureCoachDefaults();
+  // and the starter plan in place of the demo content
+  useStore.getState().applyStarterPlan();
   try {
     const r = await fetch("/api/coach", { headers: await headers() });
     const j = (await r.json()) as { ai?: boolean };

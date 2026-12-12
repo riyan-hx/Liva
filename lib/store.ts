@@ -17,6 +17,7 @@ import {
   SEED_MEMORY_KINDS,
 } from "./ai/defaults";
 import { googleBridge } from "./google/bridge";
+import { buildStarter, isDemoId, STARTER_VERSION } from "./starter";
 import { findSlots } from "./slots";
 import type {
   CalendarEvent,
@@ -146,6 +147,8 @@ interface State {
   dismissPlan: (messageId: ID) => void;
   addMemory: (text: string, kind?: MemoryKind) => void;
   updateMemory: (id: ID, patch: Partial<Pick<Memory, "text" | "kind">>) => void;
+  /** Once: removes the demo content (keeps everything you made) and adds the starter plan. */
+  applyStarterPlan: () => void;
   /** Loads the Coach's built-in knowledge once (About me + memories); never overwrites edits. */
   ensureCoachDefaults: () => void;
   deleteMemory: (id: ID) => void;
@@ -1100,6 +1103,64 @@ export const useStore = create<State>()(
             ...s.memories,
           ],
         })),
+      applyStarterPlan: () => {
+        const s = get();
+        if ((s.settings.starterPlan ?? 0) >= STARTER_VERSION) return;
+        const before = {
+          season: s.season,
+          goals: s.goals,
+          milestones: s.milestones,
+          tasks: s.tasks,
+          events: s.events,
+          notes: s.notes,
+          posts: s.posts,
+          threads: s.threads,
+          messages: s.messages,
+          focus: s.focus,
+          streak: s.streak,
+        };
+        const mine = <T extends { id: ID; title?: string }>(list: T[]) =>
+          list.filter((x) => !isDemoId(x.id) && !(x.title && starterTitles.has(x.title)));
+        const starter = buildStarter(new Date(), {
+          channels: s.channels,
+          uid,
+          busy: s.events.filter((e) => e.google && !e.allDay),
+        });
+        const starterTitles = new Set(
+          [
+            ...starter.goals,
+            ...starter.tasks,
+            ...starter.notes,
+            ...starter.milestones,
+            ...starter.posts,
+          ].map((x) => x.title),
+        );
+        const goals = mine(s.goals);
+        const threads = mine(s.threads);
+        set((st) => ({
+          season: starter.season,
+          goals: [...goals, ...starter.goals],
+          milestones: [
+            ...st.milestones.filter((m) => !isDemoId(m.id) && goals.some((g) => g.id === m.goalId)),
+            ...starter.milestones,
+          ],
+          tasks: [...starter.tasks, ...mine(st.tasks)],
+          // Liva's own calendar starts clean; Google events belong to Google and stay
+          events: [...st.events.filter((e) => e.google), ...starter.events],
+          notes: [...starter.notes, ...mine(st.notes)],
+          posts: [...mine(st.posts), ...starter.posts],
+          threads,
+          messages: st.messages.filter(
+            (m) => !isDemoId(m.id) && threads.some((t) => t.id === m.threadId),
+          ),
+          focus: mine(st.focus),
+          streak: { days: 0 },
+          settings: { ...st.settings, starterPlan: STARTER_VERSION },
+        }));
+        get().toast("Demo content removed — your starter plan is ready", () =>
+          set((st) => ({ ...before, settings: { ...st.settings } })),
+        );
+      },
       ensureCoachDefaults: () => {
         const s = get();
         if ((s.settings.coachDefaults ?? 0) >= COACH_DEFAULTS_VERSION) return;
