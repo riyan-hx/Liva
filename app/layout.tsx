@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { StoreHydrator } from "@/components/shell/store-hydrator";
+import { APPLE_TOUCH_ICON } from "@/lib/apple-touch-icon";
 import "./globals.css";
 
 // Inter stands in for Helvetica Now Display until the licence is sorted.
@@ -19,7 +20,8 @@ export const metadata: Metadata = {
       { url: "/brand/liva-icon-32.png", sizes: "32x32", type: "image/png" },
       { url: "/brand/liva-icon-192.png", sizes: "192x192", type: "image/png" },
     ],
-    apple: { url: "/brand/liva-apple-touch.png", sizes: "180x180" },
+    // inlined: the icon file sits behind Vercel login, which iPhone can't get past
+    apple: { url: APPLE_TOUCH_ICON, sizes: "180x180", type: "image/png" },
   },
   // "Add to Home Screen" on iPhone opens Liva full screen, like an app
   appleWebApp: { capable: true, title: "Liva", statusBarStyle: "default" },
