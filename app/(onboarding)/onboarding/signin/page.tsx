@@ -6,7 +6,7 @@ import { Logo } from "@/components/brand";
 import { Card } from "@/components/shell/onboarding-card";
 import { Button } from "@/components/ui/button";
 import { useStore } from "@/lib/store";
-import { sendMagicLink, useAuth, verifyEmailCode } from "@/lib/supabase/auth";
+import { sendMagicLink, signInWithPassword, useAuth } from "@/lib/supabase/auth";
 
 /** An expired or reused sign-in link lands back here with the reason in the URL hash. */
 function linkError(): string | null {
@@ -30,8 +30,9 @@ export default function SignInPage() {
   const [email, setEmail] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
-  const [code, setCode] = useState("");
-  const [verifying, setVerifying] = useState(false);
+  // "password" is for the iPhone home-screen app, which can't receive the email link
+  const [mode, setMode] = useState<"link" | "password">("link");
+  const [password, setPasswordValue] = useState("");
   const [error, setErrorState] = useState<string | null>(null);
   // Read after hydration: the page is prerendered, so the URL isn't known while rendering on the server.
   const fromLink = useSyncExternalStore(onHashChange, linkError, () => null);
@@ -52,25 +53,20 @@ export default function SignInPage() {
     e?.preventDefault();
     const addr = email.trim();
     if (!/^\S+@\S+\.\S+$/.test(addr)) return setError("Enter a valid email address.");
+    if (mode === "password" && !password) return setError("Enter your password.");
     setSending(true);
     setError(null);
+    if (mode === "password") {
+      // on success the session listener flips auth to signed-in and the effect above redirects
+      const err = await signInWithPassword(addr, password);
+      setSending(false);
+      if (err) setError(err);
+      return;
+    }
     const err = await sendMagicLink(addr);
     setSending(false);
     if (err) setError(err);
     else setSentTo(addr);
-  };
-
-  const verify = async (e?: React.FormEvent) => {
-    e?.preventDefault();
-    if (!sentTo) return;
-    const c = code.replace(/\D/g, "");
-    if (c.length < 6) return setError("Enter the code from the email.");
-    setVerifying(true);
-    setError(null);
-    const err = await verifyEmailCode(sentTo, c);
-    setVerifying(false);
-    // on success the session listener flips auth to signed-in and the effect above redirects
-    if (err) setError(err);
   };
 
   // Waiting for the session check, or about to redirect a signed-in user.
@@ -107,34 +103,13 @@ export default function SignInPage() {
           <div className="mt-6 rounded-2xl bg-canvas p-5 text-left" role="status">
             <p className="text-label font-medium">Check your email</p>
             <p className="mt-1.5 text-label text-fg-secondary">
-              We sent an email to <span className="font-medium text-fg">{sentTo}</span>. Type the
-              code from it below, or open its link in this browser.
+              We sent a sign-in link to <span className="font-medium text-fg">{sentTo}</span>. Open
+              it in this browser to continue. On the iPhone home-screen app, use your password
+              instead.
             </p>
-            <form onSubmit={verify} className="mt-4 flex gap-2">
-              <input
-                aria-label="Sign-in code"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                autoFocus
-                maxLength={10}
-                value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-                placeholder="Code"
-                className="h-[42px] min-w-0 flex-1 rounded-xl border border-line bg-surface px-3.5 text-[16px] tracking-[0.3em] tabular-nums outline-none focus:border-blue"
-              />
-              <Button
-                type="submit"
-                variant="inverse"
-                pill
-                className="h-[42px] px-5"
-                disabled={verifying || code.length < 6}
-              >
-                {verifying ? "Checking…" : "Sign in"}
-              </Button>
-            </form>
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-4 flex flex-wrap gap-2">
               <Button pill size="sm" onClick={() => void send()} disabled={sending}>
-                {sending ? "Sending…" : "Send again"}
+                {sending ? "Sending…" : "Resend link"}
               </Button>
               <Button
                 pill
@@ -142,7 +117,6 @@ export default function SignInPage() {
                 variant="ghost"
                 onClick={() => {
                   setSentTo(null);
-                  setCode("");
                   setError(null);
                 }}
               >
@@ -165,6 +139,21 @@ export default function SignInPage() {
               placeholder="you@company.com"
               className="h-[42px] rounded-xl border border-line bg-surface px-3.5 text-label outline-none focus:border-blue"
             />
+            {mode === "password" && (
+              <>
+                <label className="text-caption font-medium text-fg-secondary" htmlFor="password">
+                  Password
+                </label>
+                <input
+                  id="password"
+                  type="password"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPasswordValue(e.target.value)}
+                  className="h-[42px] rounded-xl border border-line bg-surface px-3.5 text-label outline-none focus:border-blue"
+                />
+              </>
+            )}
             <Button
               type="submit"
               variant="inverse"
@@ -172,8 +161,24 @@ export default function SignInPage() {
               className="h-[42px] w-full"
               disabled={sending}
             >
-              {sending ? "Sending…" : "Email me a sign-in code"}
+              {mode === "password"
+                ? sending
+                  ? "Signing in…"
+                  : "Sign in"
+                : sending
+                  ? "Sending link…"
+                  : "Email me a sign-in link"}
             </Button>
+            <button
+              type="button"
+              className="self-center text-caption font-medium text-blue"
+              onClick={() => {
+                setMode(mode === "link" ? "password" : "link");
+                setError(null);
+              }}
+            >
+              {mode === "link" ? "Sign in with password instead" : "Email me a link instead"}
+            </button>
           </form>
         )}
 

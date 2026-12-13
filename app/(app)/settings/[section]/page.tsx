@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/controls";
 import { cn } from "@/lib/cn";
 import { useStore } from "@/lib/store";
-import { useAuth } from "@/lib/supabase/auth";
+import { setPassword, useAuth } from "@/lib/supabase/auth";
 import { getSyncStatus, onSyncStatus, signOut, type SyncStatus } from "@/lib/supabase/sync";
 
 const SECTIONS = [
@@ -80,6 +80,65 @@ function AccountCard() {
         {busy ? "Signing out…" : "Sign out"}
       </Button>
     </Row>
+  );
+}
+
+/** A password lets the iPhone home-screen app sign in: it can't receive the email link. */
+function PasswordRow() {
+  const auth = useAuth((s) => s.status);
+  const [pw, setPw] = useState("");
+  const [state, setState] = useState<"idle" | "saving" | "saved">("idle");
+  const [error, setError] = useState<string | null>(null);
+  if (auth !== "signed-in") return null;
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (pw.length < 8) return setError("Use at least 8 characters.");
+    setState("saving");
+    setError(null);
+    const err = await setPassword(pw);
+    if (err) {
+      setError(err);
+      setState("idle");
+    } else {
+      setPw("");
+      setState("saved");
+    }
+  };
+  return (
+    <div className="border-b border-line py-4">
+      <div className="text-label font-medium">Password</div>
+      <div className="mt-0.5 text-caption text-fg-secondary">
+        For the iPhone home-screen app (and any device where the email link won&apos;t open). Sign
+        in there with your email and this password.
+      </div>
+      <form onSubmit={save} className="mt-3 flex flex-wrap gap-2">
+        <input
+          type="password"
+          aria-label="New password"
+          autoComplete="new-password"
+          placeholder="New password"
+          value={pw}
+          onChange={(e) => {
+            setPw(e.target.value);
+            setState("idle");
+          }}
+          className="h-10 min-w-0 flex-1 rounded-xl border border-line px-3 text-label outline-none focus:border-blue"
+        />
+        <Button type="submit" pill disabled={state === "saving" || !pw}>
+          {state === "saving" ? "Saving…" : "Set password"}
+        </Button>
+      </form>
+      {state === "saved" && (
+        <p className="mt-2 text-caption text-green" role="status">
+          Password saved. Use it to sign in on the home-screen app.
+        </p>
+      )}
+      {error && (
+        <p className="mt-2 text-caption text-red" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -156,6 +215,7 @@ function SettingsPageInner() {
         {section === "account" && (
           <>
             <AccountCard />
+            <PasswordRow />
             <Row title="Name">
               <input
                 aria-label="Name"

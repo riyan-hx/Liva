@@ -34,17 +34,25 @@ export async function sendMagicLink(email: string): Promise<string | null> {
   return error.message;
 }
 
-/**
- * Signs in with the code from the sign-in email. This is how the iPhone home-screen app
- * signs in: it can't receive the link (links open in Safari, which keeps a separate login).
- * Returns an error message, or null on success.
- */
-export async function verifyEmailCode(email: string, code: string): Promise<string | null> {
+/** Signs in with email + password (set once in Settings → Account). Returns an error message, or null. */
+export async function signInWithPassword(email: string, password: string): Promise<string | null> {
   const sb = getSupabase();
   if (!sb) return "Cloud sign-in isn't configured for this build.";
-  const { error } = await sb.auth.verifyOtp({ email, token: code, type: "email" });
+  const { error } = await sb.auth.signInWithPassword({ email, password });
   if (!error) return null;
-  if (/expired|invalid/i.test(error.message))
-    return "That code is wrong or has expired. Check the latest email, or send a new one.";
+  if (/invalid login credentials/i.test(error.message))
+    return "Wrong email or password. If you haven't set a password yet, sign in with the email link in Safari and set one in Settings → Account.";
+  return error.message;
+}
+
+/** Sets or changes the signed-in user's password. Returns an error message, or null. */
+export async function setPassword(password: string): Promise<string | null> {
+  const sb = getSupabase();
+  if (!sb) return "Cloud sign-in isn't configured for this build.";
+  const { error } = await sb.auth.updateUser({ password });
+  if (!error) return null;
+  if (/same/i.test(error.message)) return null; // unchanged is fine
+  if (/reauth/i.test(error.message))
+    return "For safety, sign out, sign in again with the email link, then set the password straight away.";
   return error.message;
 }
