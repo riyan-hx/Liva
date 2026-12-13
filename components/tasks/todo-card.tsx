@@ -104,9 +104,9 @@ export function TodoCard() {
       aria-label="To-Do"
       className="flex flex-col gap-0.5 rounded-[20px] border border-line bg-surface px-4 pt-[18px] pb-3.5 shadow-card"
     >
-      <header className="flex items-center gap-2.5 px-2 pb-2">
-        <div className="flex flex-1 items-center gap-2">
-          <h2 className="text-[17px] leading-[1.4] font-bold">To-Do</h2>
+      <header className="flex flex-wrap items-center gap-2.5 px-2 pb-2">
+        <div className="flex flex-1 items-center gap-2 max-sm:basis-full">
+          <h2 className="text-[17px] leading-[1.4] font-bold whitespace-nowrap">To-Do</h2>
           <span className="rounded-full bg-muted px-2 py-0.5 text-[12px] leading-[1.4] font-medium text-fg-secondary">
             {open} open
           </span>
@@ -136,7 +136,7 @@ export function TodoCard() {
             onClick={() => setAdding(true)}
             className="h-auto gap-1.5 px-3 py-[7px] text-[13px] leading-[1.4]"
           >
-            <Icon name="plus" size={14} /> Add task
+            <Icon name="plus" size={14} /> <span className="max-sm:sr-only">Add task</span>
           </Button>
         </div>
       </header>

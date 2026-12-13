@@ -46,7 +46,10 @@ export function PlannerInspector({ onPickDay }: { onPickDay: (d: Date) => void }
   };
 
   return (
-    <aside aria-label="Planner inspector" className="flex w-[300px] shrink-0 flex-col gap-6">
+    <aside
+      aria-label="Planner inspector"
+      className="flex w-full shrink-0 flex-col gap-6 xl:w-[300px]"
+    >
       <div className="rounded-2xl border border-line bg-surface p-4">
         <MiniMonth value={now} onSelect={onPickDay} weekStartsOn={settings.weekStartsOn} />
       </div>

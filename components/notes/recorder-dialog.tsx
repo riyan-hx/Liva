@@ -104,7 +104,7 @@ export function RecorderDialog({
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/30" />
         <Dialog.Content
           aria-describedby={undefined}
-          className="fixed top-1/2 left-1/2 z-50 flex w-[480px] -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-5 rounded-[20px] bg-surface px-8 pt-7 pb-6 shadow-popover outline-none"
+          className="fixed top-1/2 left-1/2 z-50 flex w-[min(480px,calc(100vw-24px))] -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-5 rounded-[20px] bg-surface px-5 pt-7 pb-6 shadow-popover outline-none sm:px-8"
         >
           <span className="flex size-[88px] items-center justify-center rounded-full bg-red-tint">
             <span className="flex size-[60px] animate-pulse items-center justify-center rounded-full bg-red text-white">

@@ -138,7 +138,7 @@ export default function UnfinishedPage() {
   };
 
   return (
-    <div className="px-9 py-8">
+    <div className="px-4 py-5 sm:px-6 lg:px-9 lg:py-8">
       <div className="mx-auto max-w-[1380px]">
         <div className="text-caption text-fg-tertiary">
           <Link href="/today" className="text-link">
@@ -146,10 +146,10 @@ export default function UnfinishedPage() {
           </Link>{" "}
           <span aria-hidden>/</span> Unfinished
         </div>
-        <header className="mt-2 flex items-start justify-between">
-          <h1 className="text-h1 text-[34px]">Unfinished</h1>
-          <div className="flex items-center gap-3">
-            <label className="flex h-11 w-[250px] items-center gap-2 rounded-full bg-canvas px-4 text-label text-fg-tertiary">
+        <header className="mt-2 flex flex-wrap items-start justify-between gap-3">
+          <h1 className="text-h1 text-[26px] sm:text-[34px]">Unfinished</h1>
+          <div className="flex flex-wrap items-center gap-3 max-sm:w-full">
+            <label className="flex h-11 w-[250px] items-center gap-2 rounded-full bg-canvas px-4 text-label text-fg-tertiary max-sm:w-full">
               <Icon name="search" size={15} />
               <input
                 aria-label="Search unfinished"
@@ -171,7 +171,7 @@ export default function UnfinishedPage() {
           </div>
         </header>
 
-        <div className="mt-6 flex items-center justify-between">
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
           <div
             role="tablist"
             aria-label="Workspace"
@@ -235,7 +235,7 @@ export default function UnfinishedPage() {
           </div>
         )}
 
-        <div className="mt-6 grid grid-cols-[minmax(0,1fr)_320px] gap-6">
+        <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
           <div>
             {!ready ? (
               <Skeleton className="h-64" />
@@ -281,7 +281,7 @@ export default function UnfinishedPage() {
           </div>
 
           <aside
-            className="self-start rounded-2xl border border-line p-6"
+            className="self-start rounded-2xl border border-line p-5 sm:p-6"
             aria-label="Drop onto a day"
           >
             <h2 className="text-section">Drop onto a day</h2>

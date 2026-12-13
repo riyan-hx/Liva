@@ -12,9 +12,12 @@ import type { MemoryKind } from "@/lib/types";
 /** Right column of Coach: AI status, About me, what Coach knows (by kind), and autonomy. */
 export function ProfilePanel({
   onGetToKnow,
+  onClose,
   className,
 }: {
   onGetToKnow: () => void;
+  /** Shown as a Close button when the panel is opened over the chat (phones, tablets). */
+  onClose?: () => void;
   className?: string;
 }) {
   const settings = useStore((s) => s.settings);
@@ -35,6 +38,18 @@ export function ProfilePanel({
         className,
       )}
     >
+      {onClose && (
+        <div className="mb-4 flex items-center">
+          <h2 className="mr-auto text-section">About you</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-full border border-line px-3 py-1.5 text-label-sm font-medium"
+          >
+            Close
+          </button>
+        </div>
+      )}
       <div className="flex items-center gap-2 text-caption">
         <span
           className={`size-2 rounded-full ${ai.status === "on" ? "bg-green" : ai.status === "checking" ? "bg-orange" : "bg-gray"}`}

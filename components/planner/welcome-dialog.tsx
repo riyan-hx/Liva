@@ -22,7 +22,7 @@ export function WelcomeDialog({ open }: { open: boolean }) {
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/30" />
         <Dialog.Content
           aria-describedby={undefined}
-          className="fixed top-1/2 left-1/2 z-50 w-[440px] -translate-x-1/2 -translate-y-1/2 rounded-3xl bg-surface p-8 shadow-popover outline-none"
+          className="fixed top-1/2 left-1/2 z-50 w-[min(440px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 rounded-3xl bg-surface p-6 shadow-popover outline-none sm:p-8"
         >
           <Dialog.Title className="text-[22px] font-bold">
             Here&apos;s your week, already planned

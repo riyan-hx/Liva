@@ -76,8 +76,8 @@ export default function ContentPage() {
 
   return (
     <div className="flex min-h-screen">
-      <div className="min-w-0 flex-1 px-9 py-8">
-        <header className="flex items-center gap-3">
+      <div className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-9 lg:py-8">
+        <header className="flex flex-wrap items-center gap-3">
           <h1 className="mr-auto text-display">Content</h1>
           <div className="flex rounded-xl bg-canvas p-0.5">
             {(["week", "list"] as const).map((m) => (
@@ -100,11 +100,11 @@ export default function ContentPage() {
           </Button>
         </header>
 
-        <div className="mt-6 flex gap-3">
+        <div className="mt-6 grid grid-cols-2 gap-3 sm:flex">
           {channels.map((c) => (
-            <div key={c.id} className="flex-1 rounded-2xl border border-line p-4">
+            <div key={c.id} className="min-w-0 flex-1 rounded-2xl border border-line p-4">
               <div className="text-label font-medium">{NET[c.network]}</div>
-              <div className="text-caption text-fg-tertiary">
+              <div className="truncate text-caption text-fg-tertiary">
                 {c.handle} · {c.synced ? "synced" : "not synced"}
               </div>
               <div className="mt-2 text-caption text-fg-secondary">
@@ -128,8 +128,8 @@ export default function ContentPage() {
         </div>
 
         {mode === "week" ? (
-          <div className="mt-6 overflow-hidden rounded-2xl border border-line">
-            <div className="grid grid-cols-[120px_repeat(7,1fr)] bg-canvas text-caption text-fg-secondary">
+          <div className="mt-6 overflow-x-auto rounded-2xl border border-line">
+            <div className="grid min-w-[640px] grid-cols-[120px_repeat(7,1fr)] bg-canvas text-caption text-fg-secondary">
               <div className="p-3" />
               {days.map((d) => (
                 <div
@@ -141,7 +141,10 @@ export default function ContentPage() {
               ))}
             </div>
             {channels.map((c) => (
-              <div key={c.id} className="grid grid-cols-[120px_repeat(7,1fr)] border-t border-line">
+              <div
+                key={c.id}
+                className="grid min-w-[640px] grid-cols-[120px_repeat(7,1fr)] border-t border-line"
+              >
                 <div className="p-3 text-label">{NET[c.network]}</div>
                 {days.map((d) => {
                   const cell = posts.filter(
@@ -226,7 +229,10 @@ export default function ContentPage() {
       </div>
 
       {post && channel && (
-        <aside aria-label="Post" className="w-[360px] shrink-0 border-l border-line p-6">
+        <aside
+          aria-label="Post"
+          className="shrink-0 border-line bg-surface p-5 max-lg:fixed max-lg:inset-0 max-lg:z-40 max-lg:overflow-y-auto max-lg:pt-[max(env(safe-area-inset-top),20px)] max-lg:pb-[calc(env(safe-area-inset-bottom)+20px)] sm:p-6 lg:w-[360px] lg:border-l"
+        >
           <div className="flex items-center">
             <h2 className="mr-auto text-section">{NET[channel.network]} post</h2>
             <button type="button" aria-label="Close" onClick={() => setSel(null)}>

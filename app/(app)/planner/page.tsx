@@ -10,7 +10,7 @@ import { CoachBanner } from "../today/page";
 function Planner() {
   const welcome = useSearchParams().get("welcome") === "1";
   return (
-    <div className="flex gap-6 px-9 py-8">
+    <div className="flex flex-col gap-6 px-4 py-5 sm:px-6 lg:px-9 lg:py-8 xl:flex-row">
       <div className="min-w-0 flex-1">
         <CalendarPanel height={680}>
           <CoachBanner />

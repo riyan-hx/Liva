@@ -31,8 +31,8 @@ function Row({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex items-center gap-6 border-b border-line py-4">
-      <div className="flex-1">
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-2.5 border-b border-line py-4">
+      <div className="min-w-[180px] flex-1">
         <div className="text-label font-medium">{title}</div>
         {hint && <div className="mt-0.5 text-caption text-fg-secondary">{hint}</div>}
       </div>
@@ -118,7 +118,8 @@ function EventGroupsEditor({
   );
 }
 
-const input = "h-10 rounded-xl border border-line px-3 text-label outline-none focus:border-blue";
+const input =
+  "h-10 max-w-full rounded-xl border border-line px-3 text-label outline-none focus:border-blue";
 
 function SettingsPageInner() {
   const { section } = useParams<{ section: string }>();
@@ -131,15 +132,19 @@ function SettingsPageInner() {
   const todo = (p: Partial<typeof s.todo>) => update({ todo: { ...s.todo, ...p } });
 
   return (
-    <div className="mx-auto flex max-w-[960px] gap-10 px-9 py-8">
-      <nav aria-label="Settings" className="w-[200px] shrink-0">
-        <h1 className="mb-4 text-display">Settings</h1>
+    <div className="mx-auto flex max-w-[960px] flex-col gap-4 px-4 py-5 sm:px-6 md:flex-row md:gap-10 lg:px-9 lg:py-8">
+      <h1 className="text-display md:hidden">Settings</h1>
+      <nav
+        aria-label="Settings"
+        className="flex shrink-0 gap-1 overflow-x-auto max-md:-mx-4 max-md:px-4 md:block md:w-[200px]"
+      >
+        <h1 className="mb-4 text-display max-md:hidden">Settings</h1>
         {SECTIONS.map(([k, l]) => (
           <Link
             key={k}
             href={`/settings/${k}`}
             className={cn(
-              "block rounded-xl px-3 py-2 text-label",
+              "block rounded-xl px-3 py-2 text-label whitespace-nowrap",
               k === section ? "bg-blue-tint font-medium text-blue" : "hover:bg-canvas",
             )}
           >
@@ -147,7 +152,7 @@ function SettingsPageInner() {
           </Link>
         ))}
       </nav>
-      <section className="min-w-0 flex-1 pt-14">
+      <section className="min-w-0 flex-1 md:pt-14">
         {section === "account" && (
           <>
             <AccountCard />

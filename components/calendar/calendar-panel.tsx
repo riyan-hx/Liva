@@ -41,7 +41,14 @@ export function CalendarPanel({
   const toast = useStore((s) => s.toast);
   const connected = useStore((s) => s.calendarConnected);
   const google = useGoogle((g) => g.status);
-  const [view, setView] = useState<CalView>(initialView);
+  // a week of columns doesn't fit a phone: start on the day view there
+  const [view, setView] = useState<CalView>(() =>
+    initialView === "week" &&
+    typeof window !== "undefined" &&
+    window.matchMedia("(max-width: 639px)").matches
+      ? "day"
+      : initialView,
+  );
   const [cursor, setCursor] = useState(() => new Date());
   const [query, setQuery] = useState("");
   const [sel, setSel] = useState<{ id: string; rect: DOMRect } | null>(null);
@@ -73,8 +80,8 @@ export function CalendarPanel({
   return (
     <section aria-label="Calendar">
       {showHeader && (
-        <div className="mb-2.5 flex items-center gap-3">
-          <h2 className="mr-auto flex items-baseline gap-2 text-[22px] font-bold">
+        <div className="mb-2.5 flex flex-wrap items-center gap-2 sm:gap-3">
+          <h2 className="mr-auto flex items-baseline gap-2 text-[22px] font-bold max-sm:w-full">
             {title}{" "}
             {view !== "year" && (
               <span className="font-normal text-fg-tertiary">{format(cursor, "yyyy")}</span>
@@ -115,7 +122,7 @@ export function CalendarPanel({
               <Icon name="chevron-right" size={14} />
             </IconButton>
           </div>
-          <label className="flex items-center gap-1.5 rounded-[9px] border border-line bg-surface px-2.5 py-1.5 text-[13px] leading-[1.4] text-fg-secondary">
+          <label className="flex items-center gap-1.5 rounded-[9px] border border-line bg-surface px-2.5 py-1.5 text-[13px] leading-[1.4] text-fg-secondary max-sm:hidden">
             <Icon name="search" size={14} />
             <input
               aria-label="Search events"
@@ -146,7 +153,7 @@ export function CalendarPanel({
         </div>
       )}
       {(!connected || google === "expired") && (
-        <div className="mb-3 flex items-center justify-between rounded-xl bg-orange-tint px-4 py-2.5 text-label text-[#8a5200]">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl bg-orange-tint px-4 py-2.5 text-label text-[#8a5200]">
           {google === "expired"
             ? "Google Calendar needs reconnecting — showing your last synced events."
             : "Calendar not connected — showing Liva events only."}

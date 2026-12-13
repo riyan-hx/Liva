@@ -31,7 +31,7 @@ export function AppSidebar() {
     .slice(0, 2);
 
   return (
-    <aside className="sticky top-0 flex h-screen w-sidebar shrink-0 flex-col gap-1 border-r border-line bg-canvas px-4 py-5">
+    <aside className="sticky top-0 hidden h-screen w-sidebar shrink-0 flex-col gap-1 border-r border-line bg-canvas px-4 py-5 lg:flex">
       <div className="flex items-center justify-between pb-[18px] pl-1.5">
         <Link href="/today" aria-label="Liva home">
           <Logo />
@@ -97,20 +97,31 @@ export function AppSidebar() {
   );
 }
 
-function WorkspaceSwitcher() {
+export function WorkspaceSwitcher({ compact }: { compact?: boolean } = {}) {
   const workspaces = useStore((s) => s.workspaces);
   const filter = useStore((s) => s.workspaceFilter);
   const set = useStore((s) => s.setWorkspaceFilter);
   const current = workspaces.find((w) => w.id === filter);
   return (
     <Dropdown.Root>
-      <Dropdown.Trigger className="flex w-full items-center gap-2.5 rounded-xl border border-line bg-surface px-2.5 py-2 text-left shadow-card outline-offset-2 hover:border-line-strong">
-        <WorkspaceAvatar ws={current} />
-        <span className="min-w-0 flex-1">
+      <Dropdown.Trigger
+        aria-label={compact ? `Workspace: ${current?.name ?? "All workspaces"}` : undefined}
+        className={cn(
+          "flex items-center gap-2.5 rounded-xl border border-line bg-surface text-left shadow-card outline-offset-2 hover:border-line-strong",
+          compact ? "min-w-0 px-2 py-1.5" : "w-full px-2.5 py-2",
+        )}
+      >
+        <WorkspaceAvatar ws={current} size={compact ? 24 : 32} />
+        <span className={cn("min-w-0 flex-1", compact && "max-w-[120px]")}>
           <span className="block truncate text-[13px] leading-[normal] font-medium">
             {current?.name ?? "All workspaces"}
           </span>
-          <span className="block truncate text-[11px] leading-[normal] text-fg-tertiary">
+          <span
+            className={cn(
+              "block truncate text-[11px] leading-[normal] text-fg-tertiary",
+              compact && "hidden",
+            )}
+          >
             {current
               ? "Workspace"
               : workspaces

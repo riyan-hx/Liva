@@ -33,14 +33,16 @@ export default function HistoryPage() {
   const max = Math.max(1, ...stats.daily.map((d) => d.count));
 
   return (
-    <div className="mx-auto max-w-[1000px] px-9 pt-7 pb-8">
+    <div className="mx-auto max-w-[1000px] px-4 pt-5 pb-8 sm:px-6 lg:px-9 lg:pt-7">
       <Link
         href="/today"
         className="mb-3 inline-flex items-center gap-1.5 text-[13px] font-medium text-fg-secondary hover:text-fg"
       >
         <Icon name="chevron-left" size={14} /> Today
       </Link>
-      <h1 className="text-[34px] leading-[1.12] font-bold tracking-[-0.85px]">History</h1>
+      <h1 className="text-[26px] leading-[1.12] font-bold tracking-[-0.65px] sm:text-[34px] sm:tracking-[-0.85px]">
+        History
+      </h1>
       <p className="mt-2 text-[13px] text-fg-secondary">
         Everything you&apos;ve finished. Completed tasks leave your To-Do list and live here.
       </p>
@@ -50,7 +52,7 @@ export default function HistoryPage() {
       ) : (
         <section
           aria-label="Progress"
-          className="mt-5 flex gap-8 rounded-[20px] border border-line bg-surface p-6 shadow-card"
+          className="mt-5 flex flex-col gap-6 rounded-[20px] border border-line bg-surface p-4 shadow-card sm:flex-row sm:gap-8 sm:p-6"
         >
           <dl className="grid shrink-0 grid-cols-2 gap-x-8 gap-y-5">
             {(
@@ -103,8 +105,8 @@ export default function HistoryPage() {
         </section>
       )}
 
-      <div className="mt-6 flex items-center gap-3">
-        <label className="flex h-9 flex-1 items-center gap-2 rounded-full border border-line bg-surface px-3.5 text-fg-tertiary focus-within:border-blue">
+      <div className="mt-6 flex flex-wrap items-center gap-3">
+        <label className="flex h-9 min-w-[200px] flex-1 items-center gap-2 rounded-full border border-line bg-surface px-3.5 text-fg-tertiary focus-within:border-blue">
           <Icon name="search" size={15} />
           <input
             value={query}

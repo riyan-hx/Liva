@@ -183,207 +183,216 @@ export function WeekGrid({
     h === 0 ? "" : h === 12 ? "Noon" : h < 12 ? `${h} AM` : `${h - 12} PM`;
 
   return (
-    <div className={cn("overflow-hidden rounded-xl border border-line bg-surface", className)}>
-      {/* day header */}
-      <div className="flex border-b border-line" style={{ paddingLeft: GUTTER }}>
-        {days.map((d) => {
-          const isToday = isSameDay(d, now);
-          return (
-            <div
-              key={d.toISOString()}
-              className="flex h-12 flex-1 items-center justify-center gap-1.5"
-            >
-              <span className={cn("text-[11.5px]", isToday ? "text-red" : "text-fg-secondary")}>
-                {format(d, "EEE")}
-              </span>
-              <span
-                className={cn(
-                  "inline-flex min-w-7 items-center justify-center rounded-full text-[17.7px]",
-                  isToday ? "size-7 bg-red font-medium text-white" : "text-fg",
-                )}
-              >
-                {format(d, "d")}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* all-day */}
-      <div className="relative flex border-b border-line" style={{ minHeight: 32 }}>
-        <div
-          className="flex shrink-0 items-center justify-center text-caption text-fg-tertiary"
-          style={{ width: GUTTER }}
-        >
-          all-day
-        </div>
-        <div
-          className="relative flex-1 py-1"
-          style={{ display: "grid", gridTemplateColumns: `repeat(${days.length}, 1fr)`, rowGap: 2 }}
-        >
-          {allDay.map((e, i) => {
-            const s = Math.max(0, differenceInCalendarDays(dt(e.start), days[0]));
-            const en = Math.min(days.length - 1, differenceInCalendarDays(dt(e.end), days[0]));
-            if (en < 0 || s > days.length - 1) return null;
-            const c = EVENT_COLORS[e.color];
+    <div className={cn("overflow-x-auto rounded-xl border border-line bg-surface", className)}>
+      <div className={cn(days.length > 3 && "min-w-[640px]")}>
+        {/* day header */}
+        <div className="flex border-b border-line" style={{ paddingLeft: GUTTER }}>
+          {days.map((d) => {
+            const isToday = isSameDay(d, now);
             return (
-              <button
-                key={e.id}
-                type="button"
-                onClick={(ev) => onSelect?.(e.id, ev.currentTarget.getBoundingClientRect())}
-                style={{
-                  gridColumn: `${s + 1} / ${en + 2}`,
-                  gridRow: i + 1,
-                  background: c.tint,
-                  color: c.text,
-                }}
-                className="mx-0.5 flex h-5 items-center gap-1.5 truncate rounded-sm px-2 text-left text-caption font-medium"
+              <div
+                key={d.toISOString()}
+                className="flex h-12 flex-1 items-center justify-center gap-1.5"
               >
-                <span className="size-1.5 shrink-0 rounded-full" style={{ background: c.solid }} />
-                <span className="truncate">{e.title}</span>
-              </button>
+                <span className={cn("text-[11.5px]", isToday ? "text-red" : "text-fg-secondary")}>
+                  {format(d, "EEE")}
+                </span>
+                <span
+                  className={cn(
+                    "inline-flex min-w-7 items-center justify-center rounded-full text-[17.7px]",
+                    isToday ? "size-7 bg-red font-medium text-white" : "text-fg",
+                  )}
+                >
+                  {format(d, "d")}
+                </span>
+              </div>
             );
           })}
         </div>
-      </div>
 
-      {/* scrolling hours */}
-      <div ref={scroller} className="overflow-y-auto" style={{ height }}>
-        <div className="relative flex" style={{ height: hourHeight * 24 }}>
-          <div className="relative shrink-0" style={{ width: GUTTER }}>
-            {hours.map((h) => (
-              <div
-                key={h}
-                className="absolute right-2 -translate-y-1/2 text-caption text-fg-tertiary"
-                style={{ top: h * hourHeight }}
-              >
-                {hourLabel(h)}
-              </div>
-            ))}
-            {today >= 0 && (
-              <div
-                className="absolute right-1 z-20 -translate-y-1/2 rounded-xs bg-red px-1.5 py-0.5 text-caption font-medium text-white"
-                style={{ top: px(nowMin) }}
-              >
-                {format(now, "H:mm")}
-              </div>
-            )}
-          </div>
-
+        {/* all-day */}
+        <div className="relative flex border-b border-line" style={{ minHeight: 32 }}>
           <div
-            ref={cols}
-            data-testid="week-columns"
-            className="relative flex-1"
-            onDragOver={(e) => {
-              if (!e.dataTransfer.types.includes(TASK_DRAG_TYPE)) return;
-              e.preventDefault();
-              setHint(pointerPos(e.clientX, e.clientY));
-            }}
-            onDragLeave={() => setHint(null)}
-            onDrop={(e) => {
-              const id = e.dataTransfer.getData(TASK_DRAG_TYPE);
-              if (!id) return;
-              e.preventDefault();
-              const pos = pointerPos(e.clientX, e.clientY);
-              setHint(null);
-              onDropTask?.(id, addMinutes(startOfDay(days[pos.dayIdx]), pos.min));
+            className="flex shrink-0 items-center justify-center text-caption text-fg-tertiary"
+            style={{ width: GUTTER }}
+          >
+            all-day
+          </div>
+          <div
+            className="relative flex-1 py-1"
+            style={{
+              display: "grid",
+              gridTemplateColumns: `repeat(${days.length}, 1fr)`,
+              rowGap: 2,
             }}
           >
-            {hours.map((h) => (
-              <div
-                key={h}
-                className="pointer-events-none absolute inset-x-0 border-t border-line"
-                style={{ top: h * hourHeight }}
-              />
-            ))}
-            <div className="absolute inset-0 flex">
-              {days.map((d, i) => (
-                <div
-                  key={d.toISOString()}
-                  className={cn(
-                    "relative flex-1 border-l border-line",
-                    i === 0 && "border-l-0 sm:border-l",
-                  )}
-                  onDoubleClick={(e) => {
-                    if (e.target !== e.currentTarget) return;
-                    const pos = pointerPos(e.clientX, e.clientY);
-                    onCreate?.(addMinutes(startOfDay(d), pos.min));
+            {allDay.map((e, i) => {
+              const s = Math.max(0, differenceInCalendarDays(dt(e.start), days[0]));
+              const en = Math.min(days.length - 1, differenceInCalendarDays(dt(e.end), days[0]));
+              if (en < 0 || s > days.length - 1) return null;
+              const c = EVENT_COLORS[e.color];
+              return (
+                <button
+                  key={e.id}
+                  type="button"
+                  onClick={(ev) => onSelect?.(e.id, ev.currentTarget.getBoundingClientRect())}
+                  style={{
+                    gridColumn: `${s + 1} / ${en + 2}`,
+                    gridRow: i + 1,
+                    background: c.tint,
+                    color: c.text,
                   }}
+                  className="mx-0.5 flex h-5 items-center gap-1.5 truncate rounded-sm px-2 text-left text-caption font-medium"
                 >
-                  {loading && i % 2 === 0 && (
-                    <div className="absolute inset-x-1 top-[30%] h-16 animate-pulse rounded-md bg-subtle" />
-                  )}
-                  {perDay[i].map((p) => {
-                    const live = drag?.id === p.ev.id ? drag : null;
-                    if (live && live.dayIdx !== i) return null;
-                    const startMin = live ? live.startMin : p.startMin;
-                    const endMin = live ? live.endMin : p.endMin;
-                    return (
-                      <EventBlock
-                        key={p.ev.id}
-                        p={{ ...p, startMin, endMin }}
-                        px={px}
-                        selected={selectedId === p.ev.id}
-                        dragging={!!live}
-                        onPointerDown={(e, mode) => beginDrag(e, p, mode, i)}
-                      />
-                    );
-                  })}
-                  {/* ghost in a different column while dragging across days */}
-                  {drag &&
-                    drag.dayIdx === i &&
-                    !perDay[i].some((p) => p.ev.id === drag.id) &&
-                    (() => {
-                      const src = events.find((e) => e.id === drag.id);
-                      if (!src) return null;
-                      return (
-                        <EventBlock
-                          p={{
-                            ev: src,
-                            startMin: drag.startMin,
-                            endMin: drag.endMin,
-                            lane: 0,
-                            lanes: 1,
-                          }}
-                          px={px}
-                          selected={false}
-                          dragging
-                          onPointerDown={() => {}}
-                        />
-                      );
-                    })()}
-                  {hint && hint.dayIdx === i && (
-                    <>
-                      <div
-                        className="pointer-events-none absolute inset-x-1 z-30 rounded-md border border-dashed border-blue bg-blue-tint/60"
-                        style={{ top: px(hint.min), height: px(30) }}
-                      />
-                      <div
-                        className="pointer-events-none absolute left-1/2 z-40 -translate-x-1/2 rounded-md bg-inverse px-2 py-1 text-caption font-medium whitespace-nowrap text-white"
-                        style={{ top: px(hint.min) + px(30) + 4 }}
-                      >
-                        Drop to schedule · {format(d, "EEE")}{" "}
-                        {fmtTime(addMinutes(startOfDay(d), hint.min))
-                          .replace(" AM", "")
-                          .replace(" PM", "")}
-                      </div>
-                    </>
-                  )}
+                  <span
+                    className="size-1.5 shrink-0 rounded-full"
+                    style={{ background: c.solid }}
+                  />
+                  <span className="truncate">{e.title}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* scrolling hours */}
+        <div ref={scroller} className="overflow-y-auto" style={{ height }}>
+          <div className="relative flex" style={{ height: hourHeight * 24 }}>
+            <div className="relative shrink-0" style={{ width: GUTTER }}>
+              {hours.map((h) => (
+                <div
+                  key={h}
+                  className="absolute right-2 -translate-y-1/2 text-caption text-fg-tertiary"
+                  style={{ top: h * hourHeight }}
+                >
+                  {hourLabel(h)}
                 </div>
               ))}
+              {today >= 0 && (
+                <div
+                  className="absolute right-1 z-20 -translate-y-1/2 rounded-xs bg-red px-1.5 py-0.5 text-caption font-medium text-white"
+                  style={{ top: px(nowMin) }}
+                >
+                  {format(now, "H:mm")}
+                </div>
+              )}
             </div>
-            {today >= 0 && (
-              <div
-                className="pointer-events-none absolute right-0 left-0 z-20 h-px bg-red"
-                style={{ top: px(nowMin) }}
-                data-testid="now-line"
-              >
-                <span
-                  className="absolute -top-[3px] size-[7px] rounded-full bg-red"
-                  style={{ left: `${(today / days.length) * 100}%` }}
+
+            <div
+              ref={cols}
+              data-testid="week-columns"
+              className="relative flex-1"
+              onDragOver={(e) => {
+                if (!e.dataTransfer.types.includes(TASK_DRAG_TYPE)) return;
+                e.preventDefault();
+                setHint(pointerPos(e.clientX, e.clientY));
+              }}
+              onDragLeave={() => setHint(null)}
+              onDrop={(e) => {
+                const id = e.dataTransfer.getData(TASK_DRAG_TYPE);
+                if (!id) return;
+                e.preventDefault();
+                const pos = pointerPos(e.clientX, e.clientY);
+                setHint(null);
+                onDropTask?.(id, addMinutes(startOfDay(days[pos.dayIdx]), pos.min));
+              }}
+            >
+              {hours.map((h) => (
+                <div
+                  key={h}
+                  className="pointer-events-none absolute inset-x-0 border-t border-line"
+                  style={{ top: h * hourHeight }}
                 />
+              ))}
+              <div className="absolute inset-0 flex">
+                {days.map((d, i) => (
+                  <div
+                    key={d.toISOString()}
+                    className={cn(
+                      "relative flex-1 border-l border-line",
+                      i === 0 && "border-l-0 sm:border-l",
+                    )}
+                    onDoubleClick={(e) => {
+                      if (e.target !== e.currentTarget) return;
+                      const pos = pointerPos(e.clientX, e.clientY);
+                      onCreate?.(addMinutes(startOfDay(d), pos.min));
+                    }}
+                  >
+                    {loading && i % 2 === 0 && (
+                      <div className="absolute inset-x-1 top-[30%] h-16 animate-pulse rounded-md bg-subtle" />
+                    )}
+                    {perDay[i].map((p) => {
+                      const live = drag?.id === p.ev.id ? drag : null;
+                      if (live && live.dayIdx !== i) return null;
+                      const startMin = live ? live.startMin : p.startMin;
+                      const endMin = live ? live.endMin : p.endMin;
+                      return (
+                        <EventBlock
+                          key={p.ev.id}
+                          p={{ ...p, startMin, endMin }}
+                          px={px}
+                          selected={selectedId === p.ev.id}
+                          dragging={!!live}
+                          onPointerDown={(e, mode) => beginDrag(e, p, mode, i)}
+                        />
+                      );
+                    })}
+                    {/* ghost in a different column while dragging across days */}
+                    {drag &&
+                      drag.dayIdx === i &&
+                      !perDay[i].some((p) => p.ev.id === drag.id) &&
+                      (() => {
+                        const src = events.find((e) => e.id === drag.id);
+                        if (!src) return null;
+                        return (
+                          <EventBlock
+                            p={{
+                              ev: src,
+                              startMin: drag.startMin,
+                              endMin: drag.endMin,
+                              lane: 0,
+                              lanes: 1,
+                            }}
+                            px={px}
+                            selected={false}
+                            dragging
+                            onPointerDown={() => {}}
+                          />
+                        );
+                      })()}
+                    {hint && hint.dayIdx === i && (
+                      <>
+                        <div
+                          className="pointer-events-none absolute inset-x-1 z-30 rounded-md border border-dashed border-blue bg-blue-tint/60"
+                          style={{ top: px(hint.min), height: px(30) }}
+                        />
+                        <div
+                          className="pointer-events-none absolute left-1/2 z-40 -translate-x-1/2 rounded-md bg-inverse px-2 py-1 text-caption font-medium whitespace-nowrap text-white"
+                          style={{ top: px(hint.min) + px(30) + 4 }}
+                        >
+                          Drop to schedule · {format(d, "EEE")}{" "}
+                          {fmtTime(addMinutes(startOfDay(d), hint.min))
+                            .replace(" AM", "")
+                            .replace(" PM", "")}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                ))}
               </div>
-            )}
+              {today >= 0 && (
+                <div
+                  className="pointer-events-none absolute right-0 left-0 z-20 h-px bg-red"
+                  style={{ top: px(nowMin) }}
+                  data-testid="now-line"
+                >
+                  <span
+                    className="absolute -top-[3px] size-[7px] rounded-full bg-red"
+                    style={{ left: `${(today / days.length) * 100}%` }}
+                  />
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>

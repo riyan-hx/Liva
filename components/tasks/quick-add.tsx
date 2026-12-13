@@ -295,7 +295,7 @@ export function QuickAdd({
           }
         </Menu>
       </div>
-      <div className="mt-4 flex items-center gap-4 border-t border-line pt-3 pl-[30px]">
+      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2.5 border-t border-line pt-3 sm:pl-[30px]">
         <label className="flex items-center gap-2.5">
           <Switch
             checked={block && canBlock}
@@ -309,15 +309,15 @@ export function QuickAdd({
             ? `${format(dueAt, "EEE")} ${fmtRange(dueAt, blockEnd)} · ${busy ? "clashes with an event" : "free"}`
             : "Add a time to block it"}
         </span>
-        <span className="ml-auto flex items-center gap-1.5 text-caption text-purple">
+        <span className="ml-auto flex items-center gap-1.5 text-caption text-purple max-lg:hidden">
           <Icon name="sparkles" size={13} /> Dates and !priority are picked up as you type
         </span>
         <button
           type="button"
           onClick={onClose}
-          className="flex items-center gap-2 text-label text-fg-secondary hover:text-fg"
+          className="flex items-center gap-2 text-label text-fg-secondary hover:text-fg max-lg:ml-auto"
         >
-          Cancel <kbd className="rounded-xs bg-muted px-1.5 text-caption">Esc</kbd>
+          Cancel <kbd className="rounded-xs bg-muted px-1.5 text-caption max-lg:hidden">Esc</kbd>
         </button>
         <button
           type="button"
@@ -325,7 +325,10 @@ export function QuickAdd({
           disabled={!parsed.title.trim()}
           className="inline-flex h-9 items-center gap-2 rounded-full bg-blue px-4 text-label font-medium text-white disabled:opacity-40"
         >
-          Add task <span aria-hidden>↵</span>
+          Add task{" "}
+          <span aria-hidden className="max-lg:hidden">
+            ↵
+          </span>
         </button>
       </div>
     </div>

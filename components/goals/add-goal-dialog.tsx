@@ -56,7 +56,7 @@ export function AddGoalDialog({
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/30" />
         <Dialog.Content
           aria-describedby={undefined}
-          className="fixed top-1/2 left-1/2 z-50 max-h-[90vh] w-[520px] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-3xl bg-surface p-8 shadow-popover outline-none"
+          className="fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-[min(520px,calc(100vw-24px))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-3xl bg-surface p-5 shadow-popover outline-none sm:p-8"
         >
           <Dialog.Title className="text-[22px] font-bold">Add a goal</Dialog.Title>
           <label className="mt-5 block text-label font-medium">

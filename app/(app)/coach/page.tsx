@@ -119,7 +119,8 @@ function Coach() {
   };
 
   return (
-    <div className="flex h-screen">
+    // phones: fill the space between the top bar and the bottom tabs
+    <div className="flex h-[calc(100dvh-118px-env(safe-area-inset-top)-env(safe-area-inset-bottom))] lg:h-screen">
       <aside className="hidden w-[272px] shrink-0 flex-col border-r border-line lg:flex">
         <div className="flex items-center p-5">
           <h1 className="mr-auto text-[24px] font-bold">Coach</h1>
@@ -154,15 +155,46 @@ function Coach() {
       </aside>
 
       <section className="relative flex min-w-0 flex-1 flex-col">
+        {/* phones: pick a conversation, start one, open "About you" */}
+        <div className="flex items-center gap-2 border-b border-line px-4 py-2 lg:hidden">
+          <select
+            aria-label="Conversation"
+            value={active?.id ?? ""}
+            onChange={(e) => go(e.target.value)}
+            className="min-w-0 flex-1 truncate bg-transparent py-1.5 text-label font-medium outline-none"
+          >
+            {!active && <option value="">New conversation</option>}
+            {sorted.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.title}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            aria-label="New thread"
+            onClick={() => go(newThread().id)}
+            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-inverse text-white"
+          >
+            <Icon name="plus" size={14} />
+          </button>
+          <button
+            type="button"
+            onClick={() => setPanel(true)}
+            className="shrink-0 rounded-full border border-line bg-surface px-3 py-1.5 text-label-sm font-medium"
+          >
+            About you
+          </button>
+        </div>
         <button
           type="button"
           onClick={() => setPanel((v) => !v)}
           aria-expanded={panel}
-          className="absolute top-4 right-4 z-10 rounded-full border border-line bg-surface px-3 py-1.5 text-label-sm font-medium xl:hidden"
+          className="absolute top-4 right-4 z-10 hidden rounded-full border border-line bg-surface px-3 py-1.5 text-label-sm font-medium lg:block xl:hidden"
         >
           {panel ? "Close" : "About you"}
         </button>
-        <div className="flex-1 overflow-y-auto px-10 py-8">
+        <div className="flex-1 overflow-y-auto px-4 py-5 sm:px-10 sm:py-8">
           <div className="mx-auto flex max-w-[680px] flex-col gap-5">
             {msgs.length === 0 && (
               <p className="py-20 text-center text-label text-fg-secondary">
@@ -200,7 +232,7 @@ function Coach() {
             <div ref={end} />
           </div>
         </div>
-        <div className="mx-auto w-full max-w-[680px] px-10 pb-6">
+        <div className="mx-auto w-full max-w-[680px] px-4 pb-3 sm:px-10 sm:pb-6">
           <div className="mb-3 flex flex-wrap gap-2">
             {quickSuggestions.map((s) => (
               <button
@@ -245,8 +277,11 @@ function Coach() {
       </section>
 
       <ProfilePanel
+        onClose={panel ? () => setPanel(false) : undefined}
         className={
-          panel ? "fixed inset-y-0 right-0 z-30 bg-surface shadow-popover" : "hidden xl:block"
+          panel
+            ? "fixed inset-0 z-40 w-full bg-surface pt-[max(env(safe-area-inset-top),24px)] pb-[calc(env(safe-area-inset-bottom)+24px)] shadow-popover sm:left-auto sm:w-[360px]"
+            : "hidden xl:block"
         }
         onGetToKnow={() => {
           const th = newThread("Getting to know you");

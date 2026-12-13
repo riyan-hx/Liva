@@ -98,7 +98,10 @@ export function Trajectory({ goals, season, now }: { goals: Goal[]; season: Seas
         style={{ width: `${(plotW / W) * 100}%` }}
       >
         {Array.from({ length: 12 }, (_, i) => (
-          <span key={i} className="text-[12px] tracking-[0.06px] text-fg-tertiary">
+          <span
+            key={i}
+            className="text-[12px] tracking-[0.06px] text-fg-tertiary max-sm:even:invisible"
+          >
             W{i + 1}
           </span>
         ))}

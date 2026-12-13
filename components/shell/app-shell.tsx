@@ -7,6 +7,7 @@ import { useStore } from "@/lib/store";
 import { useAuth } from "@/lib/supabase/auth";
 import { AppSidebar } from "./app-sidebar";
 import { CommandPalette } from "./command-palette";
+import { MobileTabBar, MobileTopBar } from "./mobile-nav";
 import { QuickAddDialog } from "./quick-add-dialog";
 import { Shortcuts } from "./shortcuts";
 
@@ -24,15 +25,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen bg-surface text-fg">
       <AppSidebar />
-      <main className="min-w-0 flex-1" id="main">
+      <main
+        className="min-w-0 flex-1 pb-[calc(56px+env(safe-area-inset-bottom))] lg:pb-0"
+        id="main"
+      >
+        <MobileTopBar />
         {children}
       </main>
+      <MobileTabBar />
       <CommandPalette />
       <QuickAddDialog />
       <Shortcuts />
-      <p className="sr-only" id="desktop-note">
-        Liva is best on desktop (1280px and wider).
-      </p>
     </div>
   );
 }
@@ -41,7 +44,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 function ShellSkeleton() {
   return (
     <div className="flex min-h-screen bg-surface" aria-busy="true" aria-label="Loading Liva">
-      <aside className="hidden h-screen w-sidebar shrink-0 border-r border-line bg-canvas px-4 py-5 sm:block">
+      <aside className="hidden h-screen w-sidebar shrink-0 border-r border-line bg-canvas px-4 py-5 lg:block">
         <div className="flex items-center gap-2.5 pl-1.5">
           <Skeleton className="size-8 rounded-[9px]" />
           <Skeleton className="h-4 w-10" />
@@ -53,9 +56,9 @@ function ShellSkeleton() {
           ))}
         </div>
       </aside>
-      <main className="min-w-0 flex-1 px-9 pt-7">
-        <Skeleton className="h-[38px] w-[305px]" />
-        <Skeleton className="mt-3 h-8 w-[310px] rounded-full" />
+      <main className="min-w-0 flex-1 px-4 pt-7 sm:px-6 lg:px-9">
+        <Skeleton className="h-[38px] w-full max-w-[305px]" />
+        <Skeleton className="mt-3 h-8 w-full max-w-[310px] rounded-full" />
         <Skeleton className="mt-5 h-[401px] rounded-[20px]" />
       </main>
     </div>

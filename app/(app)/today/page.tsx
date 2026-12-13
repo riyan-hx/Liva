@@ -35,13 +35,13 @@ export default function TodayPage() {
   const m = Math.round(focusMin % 60);
 
   return (
-    <div className="mx-auto max-w-[1480px] px-9 pt-7 pb-8">
-      <header className="flex items-center justify-between">
+    <div className="mx-auto max-w-[1480px] px-4 pt-5 pb-8 sm:px-6 lg:px-9 lg:pt-7">
+      <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-3">
-          <h1 className="text-[34px] leading-[1.12] font-medium tracking-[-0.85px]">
+          <h1 className="text-[26px] leading-[1.12] font-medium tracking-[-0.65px] sm:text-[34px] sm:tracking-[-0.85px]">
             {greeting(now.getHours())}, {first}.
           </h1>
-          <div className="flex gap-2.5">
+          <div className="flex flex-wrap gap-2.5">
             <span className="rounded-full bg-[#d3ebff] px-4 py-2 text-[12px] leading-[1.4] text-[#0040ca]">
               {format(now, "EEEE, MMM d")}
             </span>
@@ -54,14 +54,16 @@ export default function TodayPage() {
             </span>
           </div>
         </div>
-        <div className="flex items-center gap-2.5">
-          <SearchPill />
+        <div className="flex items-center gap-2.5 max-sm:w-full max-sm:justify-end">
+          <span className="hidden lg:block">
+            <SearchPill />
+          </span>
           <NotificationsBell />
           <NewTaskButton />
         </div>
       </header>
 
-      <div className="mt-5 grid grid-cols-[minmax(0,1fr)_420px] items-start gap-6 max-[1599px]:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="mt-5 grid grid-cols-1 items-start gap-6 min-[1600px]:grid-cols-[minmax(0,1fr)_420px] xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0">
           <TodoCard />
           <div className="mt-5">
@@ -109,7 +111,7 @@ export function CoachBanner() {
   }, [events, goals, now]);
   if (dismissed) return null;
   return (
-    <div className="mb-2.5 flex items-center gap-2.5 rounded-xl border border-line bg-surface/70 px-3 py-2">
+    <div className="mb-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 rounded-xl border border-line bg-surface/70 px-3 py-2">
       <Icon name="sparkles" size={15} className="text-blue" />
       <span className="text-[13px] font-medium">Coach drafted your week</span>
       <span className="text-[12px] text-fg-secondary">

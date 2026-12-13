@@ -98,8 +98,8 @@ export function Segmented<T extends string>({
           aria-checked={o.value === value}
           onClick={() => onChange(o.value)}
           className={cn(
-            "rounded-[7px] py-[5px] leading-[1.4] font-medium transition-colors",
-            large ? "px-4 text-[13px]" : "px-3 text-[12px]",
+            "rounded-[7px] py-[5px] leading-[1.4] font-medium whitespace-nowrap transition-colors",
+            large ? "px-3 text-[13px] sm:px-4" : "px-3 text-[12px]",
             o.value === value
               ? "bg-surface text-fg shadow-[0_1px_2px_rgba(0,0,0,0.08)]"
               : "text-fg-secondary hover:text-fg",

@@ -206,3 +206,22 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* iPhone: Safari zooms into any text box under 16px when you tap it, so give them 16px there */
+@supports (-webkit-touch-callout: none) {
+  @media (max-width: 1023px) {
+    input,
+    textarea,
+    select {
+      font-size: max(16px, 1em);
+    }
+  }
+}
+
+/* phones: no grey flash on tap, and the page doesn't bounce sideways */
+@media (max-width: 1023px) {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    overflow-x: hidden;
+  }
+}

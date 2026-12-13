@@ -100,7 +100,7 @@ function FocusPageInner() {
     <main className="relative flex min-h-screen flex-col items-center justify-center gap-[22px] px-6">
       <Link
         href="/today"
-        className="absolute top-6 left-6 flex items-center gap-1.5 text-[13px] text-[#8e8e93] hover:text-white"
+        className="absolute top-[max(env(safe-area-inset-top),24px)] left-6 flex items-center gap-1.5 text-[13px] text-[#8e8e93] hover:text-white"
       >
         <Icon name="chevron-left" size={14} /> Exit focus
       </Link>
@@ -113,12 +113,14 @@ function FocusPageInner() {
         </span>
       </div>
 
-      <h1 className="text-center text-[34px] font-medium">{task?.title ?? session.title}</h1>
+      <h1 className="text-center text-[26px] font-medium sm:text-[34px]">
+        {task?.title ?? session.title}
+      </h1>
 
       <div
         role="timer"
         aria-live="off"
-        className="text-[120px] leading-none font-medium tabular-nums"
+        className="text-[88px] leading-none font-medium tabular-nums sm:text-[120px]"
       >
         {left < 0 ? `+${mmss(-left)}` : mmss(left)}
       </div>

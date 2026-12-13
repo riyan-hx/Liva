@@ -54,14 +54,14 @@ export default function GoalsPage() {
   const driftGoal = goals.find((g) => g.id === drift?.goalId);
 
   return (
-    <div className="flex flex-col gap-7 px-12 py-10">
-      <header className="flex items-center justify-between">
+    <div className="flex flex-col gap-5 px-4 py-5 sm:gap-7 sm:px-6 lg:px-12 lg:py-10">
+      <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
           <p className="text-[12px] leading-[1.4] font-medium tracking-[0.06px] text-fg-tertiary uppercase">
             {season.name} · {format(dt(season.startDate), "MMM d")} –{" "}
             {format(dt(season.endDate), "MMM d")}
           </p>
-          <h1 className="text-[34px] leading-[1.12] font-bold tracking-[-0.85px]">
+          <h1 className="text-[26px] leading-[1.12] font-bold tracking-[-0.65px] sm:text-[34px] sm:tracking-[-0.85px]">
             Your season, at a glance.
           </h1>
         </div>
@@ -83,9 +83,12 @@ export default function GoalsPage() {
         </div>
       </header>
 
-      <section aria-label="Season timeline" className={cn(card, "flex flex-col gap-[18px] p-6")}>
-        <div className="flex items-center justify-between">
-          <dl className="flex gap-7">
+      <section
+        aria-label="Season timeline"
+        className={cn(card, "flex flex-col gap-[18px] p-4 sm:p-6")}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <dl className="grid grid-cols-2 gap-x-7 gap-y-3 sm:flex sm:gap-7">
             {[
               [dayIn, "Days in"],
               [daysLeft, "Days left"],
@@ -96,11 +99,13 @@ export default function GoalsPage() {
                 <dt className="text-[12px] leading-[1.4] tracking-[0.06px] text-fg-secondary">
                   {k}
                 </dt>
-                <dd className="text-[36px] leading-none font-medium tracking-[-1.44px]">{v}</dd>
+                <dd className="text-[28px] leading-none font-medium tracking-[-1.1px] sm:text-[36px] sm:tracking-[-1.44px]">
+                  {v}
+                </dd>
               </div>
             ))}
           </dl>
-          <div className="flex gap-3.5">
+          <div className="flex flex-wrap gap-3.5">
             {(["on_track", "adjust", "off_track"] as const).map((k) => (
               <span
                 key={k}
@@ -121,7 +126,7 @@ export default function GoalsPage() {
         )}
       </section>
 
-      <div className="grid grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
         {goals.map((g) => {
           const ms = milestones.filter((m) => m.goalId === g.id).sort((a, b) => a.order - b.order);
           const st = STATUS[goalStatus(g, season, now)];
@@ -238,7 +243,7 @@ export default function GoalsPage() {
       {drift && driftGoal && (
         <section
           aria-label="Coach insight"
-          className="flex items-center gap-4 rounded-[20px] bg-inverse px-6 py-[22px]"
+          className="flex flex-wrap items-center gap-4 rounded-[20px] bg-inverse px-5 py-5 sm:flex-nowrap sm:px-6 sm:py-[22px]"
         >
           <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#3a3a3c] text-white">
             <Icon name="sparkles" size={20} />

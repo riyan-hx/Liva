@@ -14,7 +14,7 @@ export function QuickAddDialog() {
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/30" />
         <Dialog.Content
           aria-describedby={undefined}
-          className="fixed top-[18vh] left-1/2 z-50 w-[min(860px,92vw)] -translate-x-1/2 outline-none"
+          className="fixed top-[max(env(safe-area-inset-top),12px)] left-1/2 z-50 w-[min(860px,calc(100vw-16px))] -translate-x-1/2 outline-none sm:top-[18vh]"
         >
           <Dialog.Title className="sr-only">New task</Dialog.Title>
           <QuickAdd onClose={() => set(false)} />

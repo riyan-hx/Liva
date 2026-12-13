@@ -178,9 +178,9 @@ function Detail({ note }: { note: Note }) {
   };
 
   return (
-    <article className="flex flex-col gap-6 px-14 py-10">
-      <div className="flex items-center justify-between">
-        <p className="flex items-center gap-1.5 text-[12px] whitespace-pre text-fg-tertiary">
+    <article className="flex flex-col gap-6 px-4 py-5 sm:px-8 sm:py-8 lg:px-14 lg:py-10">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="flex min-w-0 items-center gap-1.5 truncate text-[12px] whitespace-pre text-fg-tertiary">
           <Icon name="folder" size={14} />
           {`Notes  /  ${TYPE_LABEL[note.type]}${goal ? `  /  ${goalShort(goal)}` : ""}`}
         </p>
@@ -256,7 +256,7 @@ function Detail({ note }: { note: Note }) {
 
       {note.type !== "text" && player.el}
 
-      <div className="flex items-start gap-6">
+      <div className="flex flex-col items-start gap-6 xl:flex-row">
         <section aria-label="Transcript" className="flex min-w-0 flex-1 flex-col gap-3.5">
           <div className="flex items-center justify-between">
             <h2 className="text-[15px] font-bold">
@@ -353,7 +353,7 @@ function Detail({ note }: { note: Note }) {
         {((note.summary?.length ?? 0) > 0 || extracted.length > 0) && (
           <aside
             aria-label="Coach summary"
-            className="flex w-[360px] shrink-0 flex-col gap-3.5 rounded-[18px] border border-line bg-surface px-6 py-[22px] shadow-card"
+            className="flex w-full shrink-0 flex-col gap-3.5 rounded-[18px] border border-line bg-surface px-5 py-5 shadow-card sm:px-6 sm:py-[22px] xl:w-[360px]"
           >
             <div className="flex items-center gap-2">
               <span className="flex size-[26px] items-center justify-center rounded-lg bg-purple-tint text-purple">
@@ -561,8 +561,14 @@ function Notes() {
   };
 
   return (
-    <div className="flex h-screen">
-      <aside className="flex w-[340px] shrink-0 flex-col gap-3 overflow-y-auto border-r border-line bg-surface px-5 py-7">
+    <div className="flex lg:h-screen">
+      {/* phones: the list, or the open note with a way back; wide screens: both side by side */}
+      <aside
+        className={cn(
+          "flex w-full shrink-0 flex-col gap-3 bg-surface px-4 py-5 sm:px-6 lg:w-[340px] lg:overflow-y-auto lg:border-r lg:border-line lg:px-5 lg:py-7",
+          pick && "max-lg:hidden",
+        )}
+      >
         <div className="flex items-center justify-between">
           <h1 className="text-[26px] font-bold">Notes</h1>
           <button
@@ -598,7 +604,7 @@ function Notes() {
             </span>
           </span>
         </button>
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap gap-1.5">
           {FILTERS.map((f) => (
             <button
               key={f.v}
@@ -634,7 +640,16 @@ function Notes() {
           </section>
         ))}
       </aside>
-      <section className="min-w-0 flex-1 overflow-y-auto bg-surface">
+      <section
+        className={cn("min-w-0 flex-1 bg-surface lg:overflow-y-auto", !pick && "max-lg:hidden")}
+      >
+        <button
+          type="button"
+          onClick={() => setPick(null)}
+          className="flex items-center gap-1 px-4 pt-4 text-[14px] font-medium text-link sm:px-8 lg:hidden"
+        >
+          <Icon name="chevron-left" size={16} /> All notes
+        </button>
         {current ? (
           <Detail key={current.id} note={current} />
         ) : (

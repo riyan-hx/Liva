@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { StoreHydrator } from "@/components/shell/store-hydrator";
 import "./globals.css";
@@ -21,6 +21,17 @@ export const metadata: Metadata = {
     ],
     apple: { url: "/brand/liva-apple-touch.png", sizes: "180x180" },
   },
+  // "Add to Home Screen" on iPhone opens Liva full screen, like an app
+  appleWebApp: { capable: true, title: "Liva", statusBarStyle: "default" },
+  formatDetection: { telephone: false },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  // draw under the notch and home bar; the app pads itself with safe-area insets
+  viewportFit: "cover",
+  themeColor: "#f5f5f7",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
