@@ -33,3 +33,18 @@ export async function sendMagicLink(email: string): Promise<string | null> {
     return "Too many emails sent. Wait a few minutes and try again.";
   return error.message;
 }
+
+/**
+ * Signs in with the code from the sign-in email. This is how the iPhone home-screen app
+ * signs in: it can't receive the link (links open in Safari, which keeps a separate login).
+ * Returns an error message, or null on success.
+ */
+export async function verifyEmailCode(email: string, code: string): Promise<string | null> {
+  const sb = getSupabase();
+  if (!sb) return "Cloud sign-in isn't configured for this build.";
+  const { error } = await sb.auth.verifyOtp({ email, token: code, type: "email" });
+  if (!error) return null;
+  if (/expired|invalid/i.test(error.message))
+    return "That code is wrong or has expired. Check the latest email, or send a new one.";
+  return error.message;
+}
